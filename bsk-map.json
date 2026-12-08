@@ -1,0 +1,7 @@
+{
+  "get_availability": "search_open_dates",
+  "get_terms": "get_quote_range",
+  "place_hold": "create_date_hold",
+  "convert_hold": "request_booking",
+  "reschedule": "request_reschedule"
+}

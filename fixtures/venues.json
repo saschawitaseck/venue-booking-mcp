@@ -1,0 +1,105 @@
+{
+  "_note": "Fake venues for a demo. None of these places, sites or prices exist. Amounts are in the currency's minor unit (ISO 4217): cents for USD, EUR and AUD, whole yen for JPY.",
+  "venues": [
+    {
+      "venue_id": "lantern-hall-austin",
+      "offer_id": "lantern-hall-evening",
+      "name": "Lantern Hall (fake)",
+      "website": "https://lantern-hall.example",
+      "city": "Austin, Texas",
+      "country": "US",
+      "jurisdiction": "US-TX",
+      "tz": "America/Chicago",
+      "currency": "USD",
+      "capacity": 180,
+      "hire": { "starts_local": "18:00", "length": "PT5H", "day_rates": { "fri": 320000, "sat": 450000 } },
+      "contest_window": "P2D",
+      "deposit_percent": 25,
+      "balance_due": { "after_window_close": "PT0M", "how": "charged at the end of the night" },
+      "instrument": { "type": "mastercard_extended_authorization", "backs": "balance" },
+      "on_instrument_lapse": { "renew": "a new authorization for the same amount, placed before the old one lapses" },
+      "no_show": { "fee": "deposit", "grace_period": "PT1H" },
+      "withdrawal": {
+        "rule": "none",
+        "basis": "Demo terms: no statutory cooling-off right assumed for this booking. Not legal advice."
+      },
+      "tours": { "days": ["tue", "wed"], "starts_local": "16:00", "length": "PT30M" }
+    },
+    {
+      "venue_id": "alte-druckerei-berlin",
+      "offer_id": "alte-druckerei-evening",
+      "name": "Alte Druckerei (fake)",
+      "website": "https://alte-druckerei.example",
+      "city": "Berlin",
+      "country": "DE",
+      "jurisdiction": "DE-BE",
+      "tz": "Europe/Berlin",
+      "currency": "EUR",
+      "capacity": 120,
+      "hire": {
+        "starts_local": "19:00",
+        "length": "PT6H",
+        "day_rates": { "thu": 240000, "fri": 320000, "sat": 380000 }
+      },
+      "contest_window": "P1D",
+      "deposit_percent": 30,
+      "balance_due": { "after_window_close": "P14D", "how": "invoiced after the event, due in 14 days" },
+      "instrument": null,
+      "on_instrument_lapse": null,
+      "no_show": { "fee": "deposit", "grace_period": "PT1H" },
+      "withdrawal": {
+        "rule": "none",
+        "basis": "Directive 2011/83/EU Art. 16(l) and BGB § 312g(2) No. 9: leisure services booked for a specific date generally have no withdrawal right. Not legal advice."
+      },
+      "tours": { "days": ["mon", "thu"], "starts_local": "17:00", "length": "PT30M" }
+    },
+    {
+      "venue_id": "kawabata-room-osaka",
+      "offer_id": "kawabata-room-day",
+      "name": "Kawabata Garden Room (fake)",
+      "website": "https://kawabata-room.example",
+      "city": "Osaka",
+      "country": "JP",
+      "jurisdiction": "JP-27",
+      "tz": "Asia/Tokyo",
+      "currency": "JPY",
+      "capacity": 60,
+      "hire": { "starts_local": "11:00", "length": "PT4H", "day_rates": { "sat": 240000, "sun": 180000 } },
+      "contest_window": "P1D",
+      "deposit_percent": 50,
+      "balance_due": { "after_window_close": "PT0M", "how": "charged at the end of the event" },
+      "instrument": { "type": "visa_online_authorization", "backs": "balance" },
+      "on_instrument_lapse": { "fallback": "agreed_fee" },
+      "no_show": { "fee": "deposit", "grace_period": "PT30M" },
+      "withdrawal": {
+        "rule": "none",
+        "basis": "Demo terms: no statutory cooling-off right assumed for this booking. Not legal advice."
+      },
+      "tours": { "days": ["wed"], "starts_local": "14:00", "length": "PT30M" }
+    },
+    {
+      "venue_id": "tram-shed-melbourne",
+      "offer_id": "tram-shed-evening",
+      "name": "Tram Shed Loft (fake)",
+      "website": "https://tram-shed.example",
+      "city": "Melbourne",
+      "country": "AU",
+      "jurisdiction": "AU-VIC",
+      "tz": "Australia/Melbourne",
+      "currency": "AUD",
+      "capacity": 150,
+      "hire": { "starts_local": "18:30", "length": "PT5H", "day_rates": { "fri": 380000, "sat": 520000 } },
+      "contest_window": "P2D",
+      "deposit_percent": 20,
+      "balance_due": { "after_window_close": "PT0M", "how": "paid at the end of the night" },
+      "instrument": null,
+      "on_instrument_lapse": null,
+      "no_show": { "fee": "deposit", "grace_period": "PT1H" },
+      "withdrawal": {
+        "rule": "none",
+        "basis": "Demo terms: no statutory cooling-off right assumed for this booking. Not legal advice."
+      },
+      "tours": { "days": ["tue"], "starts_local": "15:00", "length": "PT30M" }
+    }
+  ]
+}

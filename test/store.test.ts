@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+import { MAX_OPEN_ITEMS } from "../src/store";
+import { addDuration, formatInstant, zonedInstant } from "../src/time";
+import { calendarAt } from "./helpers";
+
+const NOW = "2026-12-08T10:00:00+01:00";
+const MIN = 60_000;
+
+function book(cal: ReturnType<typeof calendarAt>["cal"], offer_id: string, slot_id: string) {
+  const h = cal.createDateHold({ offer_id, slot_id });
+  return cal.requestBooking({ hold_id: h.hold_id });
+}
+
+describe("instants", () => {
+  it("carries the venue's offset across daylight-saving changes", () => {
+    // Melbourne leaves DST on Sun 4 Apr 2027; Austin enters it on Sun 14 Mar 2027
+    expect(formatInstant(zonedInstant("2027-04-02", "18:30", "Australia/Melbourne"), "Australia/Melbourne")).toBe(
+      "2027-04-02T18:30:00+11:00",
+    );
+    expect(formatInstant(zonedInstant("2027-04-09", "18:30", "Australia/Melbourne"), "Australia/Melbourne")).toBe(
+      "2027-04-09T18:30:00+10:00",
+    );
+    expect(formatInstant(zonedInstant("2027-03-12", "18:00", "America/Chicago"), "America/Chicago")).toBe(
+      "2027-03-12T18:00:00-06:00",
+    );
+    expect(formatInstant(zonedInstant("2027-03-19", "18:00", "America/Chicago"), "America/Chicago")).toBe(
+      "2027-03-19T18:00:00-05:00",
+    );
+  });
+
+  it("restates F across a DST change as an instant, not a clock time", () => {
+    const { cal } = calendarAt("2027-02-01T10:00:00+11:00");
+    const rec = book(cal, "tram-shed-evening", "2027-04-02");
+    const moved = cal.requestReschedule({ booking_id: rec.booking_id, slot_id: "2027-04-09" });
+    // Window closes Fri 2 Apr 23:30 +11:00. The 2-day contest window crosses the end of DST
+    // (Sun 4 Apr, 03:00 -> 02:00), so it ends at 23:30 local on Sun 4 Apr: 49 hours, not 48.
+    expect(rec.final_not_before).toBe("2027-04-04T23:30:00+10:00");
+    const close = Date.parse("2027-04-02T23:30:00+11:00");
+    expect(Date.parse(rec.final_not_before) - close).toBe(49 * 60 * MIN);
+    // The week after, no DST change inside the window: 48 hours
+    expect(moved.final_not_before).toBe("2027-04-11T23:30:00+10:00");
+    expect(Date.parse(moved.final_not_before) - Date.parse("2027-04-09T23:30:00+10:00")).toBe(48 * 60 * MIN);
+  });
+});
+
+describe("calendar days", () => {
+  it("P1D is a calendar day in the venue's zone: 23, 24 or 25 hours", () => {
+    const H = 60 * MIN;
+    const at = (iso: string) => Date.parse(iso);
+    // Austin springs forward Sun 14 Mar 2027, Melbourne falls back Sun 4 Apr 2027
+    expect(
+      addDuration(at("2027-03-13T12:00:00-06:00"), "P1D", "America/Chicago") - at("2027-03-13T12:00:00-06:00"),
+    ).toBe(23 * H);
+    expect(
+      addDuration(at("2027-04-03T12:00:00+11:00"), "P1D", "Australia/Melbourne") - at("2027-04-03T12:00:00+11:00"),
+    ).toBe(25 * H);
+    expect(addDuration(at("2027-01-10T12:00:00+01:00"), "P1D", "Europe/Berlin") - at("2027-01-10T12:00:00+01:00")).toBe(
+      24 * H,
+    );
+    // hours stay exact
+    expect(
+      addDuration(at("2027-03-14T00:30:00-06:00"), "PT5H", "America/Chicago") - at("2027-03-14T00:30:00-06:00"),
+    ).toBe(5 * H);
+  });
+});
+
+describe("money", () => {
+  it("keeps whole yen and cents as integers that add up", () => {
+    const { cal } = calendarAt(NOW);
+    for (const [offer, slot] of [
+      ["kawabata-room-day", "2027-01-17"],
+      ["lantern-hall-evening", "2027-01-15"],
+    ]) {
+      const rec = book(cal, offer, slot);
+      const [dep, bal] = rec.payment.schedules;
+      expect(Number.isInteger(dep.amount) && Number.isInteger(bal.amount)).toBe(true);
+      expect(dep.amount + bal.amount).toBe(rec.price.amount);
+    }
+  });
+
+  it("reports a price range from the fixture day rates", () => {
+    const { cal } = calendarAt(NOW);
+    const q = cal.getQuoteRange({ venue_id: "alte-druckerei-berlin" });
+    expect(q.range).toEqual({ min: 240000, max: 380000 });
+    expect(q.currency).toBe("EUR");
+  });
+});
+
+describe("payment instrument against F", () => {
+  it("a 30-day authorization outlives F for a near date and lapses before F for a far one", () => {
+    const { cal } = calendarAt(NOW);
+    const near = book(cal, "lantern-hall-evening", "2026-12-26");
+    expect(Date.parse(near.payment.instrument?.expires_at ?? "")).toBeGreaterThan(Date.parse(near.final_not_before));
+    const far = book(cal, "lantern-hall-evening", "2027-03-19");
+    expect(Date.parse(far.payment.instrument?.expires_at ?? "")).toBeLessThan(Date.parse(far.final_not_before));
+    expect(far.payment.on_instrument_lapse).toHaveProperty("renew");
+  });
+
+  it("a reschedule keeps the original authorization time, so a later date can outrun it", () => {
+    const { cal } = calendarAt(NOW);
+    const rec = book(cal, "lantern-hall-evening", "2026-12-26");
+    const moved = cal.requestReschedule({ booking_id: rec.booking_id, slot_id: "2027-02-26" });
+    expect(moved.payment.instrument?.authorized_at).toBe(rec.payment.instrument?.authorized_at);
+    expect(Date.parse(moved.payment.instrument?.expires_at ?? "")).toBeLessThan(Date.parse(moved.final_not_before));
+  });
+});
+
+describe("demo lifetimes and bounds", () => {
+  it("a hold lapses after 15 minutes and the date reopens", () => {
+    const { cal, advance } = calendarAt(NOW);
+    const h = cal.createDateHold({ offer_id: "tram-shed-evening", slot_id: "2027-01-15" });
+    advance(15 * MIN);
+    expect(() => cal.requestBooking({ hold_id: h.hold_id })).toThrow(/expired or already used/);
+    expect(cal.createDateHold({ offer_id: "tram-shed-evening", slot_id: "2027-01-15" }).status).toBe("held");
+  });
+
+  it("a booking request lapses after 15 minutes, because no owner answers", () => {
+    const { cal, advance } = calendarAt(NOW);
+    const rec = book(cal, "tram-shed-evening", "2027-01-15");
+    advance(15 * MIN);
+    expect(() => cal.requestReschedule({ booking_id: rec.booking_id, slot_id: "2027-01-16" })).toThrow(/lapsed/);
+  });
+
+  it("refuses dates inside the 14-day lead time and outside hire days", () => {
+    const { cal } = calendarAt(NOW);
+    expect(() => cal.createDateHold({ offer_id: "lantern-hall-evening", slot_id: "2026-12-11" })).toThrow(/not open/);
+    expect(() => cal.createDateHold({ offer_id: "lantern-hall-evening", slot_id: "2027-01-13" })).toThrow(/not open/);
+  });
+
+  it("stops at a fixed number of open items", () => {
+    const { cal } = calendarAt(NOW);
+    for (let i = 0; i < MAX_OPEN_ITEMS; i++) cal.state.cancelled[`hold_x${i}`] = Date.parse(NOW);
+    expect(() => cal.createDateHold({ offer_id: "lantern-hall-evening", slot_id: "2027-01-15" })).toThrow(/full/);
+  });
+});
+
+describe("calendar days agree with Temporal", () => {
+  it("matches Temporal.ZonedDateTime.add for every day of 2027 in all four venue zones, gaps and overlaps included", async () => {
+    const { Temporal } = await import("temporal-polyfill");
+    const zones = ["America/Chicago", "Europe/Berlin", "Asia/Tokyo", "Australia/Melbourne"];
+    const durations = ["P1D", "P2D", "P14D", "PT5H", "PT6H", "PT15M"];
+    let checked = 0;
+    for (const tz of zones) {
+      for (let day = 0; day < 365; day++) {
+        const date = new Date(Date.UTC(2027, 0, 1 + day)).toISOString().slice(0, 10);
+        for (const time of ["23:30", "02:30", "01:30"]) {
+          // 02:30 falls in a spring-forward gap and 01:30 or 02:30 in a fall-back overlap on some days
+          const start = zonedInstant(date, time, tz);
+          const z = Temporal.Instant.fromEpochMilliseconds(start).toZonedDateTimeISO(tz);
+          for (const d of durations) {
+            expect(addDuration(start, d, tz), `${tz} ${date} ${time} + ${d}`).toBe(
+              z.add(Temporal.Duration.from(d)).epochMilliseconds,
+            );
+            checked++;
+          }
+        }
+      }
+    }
+    expect(checked).toBe(4 * 365 * 3 * 6);
+  });
+
+  it("puts F for an Austin event on the spring-forward weekend 47 hours after the window closes", () => {
+    const { cal } = calendarAt("2027-02-01T10:00:00-06:00");
+    const rec = book(cal, "lantern-hall-evening", "2027-03-12");
+    expect(rec.final_not_before).toBe("2027-03-14T23:00:00-05:00");
+    expect(Date.parse(rec.final_not_before) - Date.parse("2027-03-12T23:00:00-06:00")).toBe(47 * 60 * MIN);
+  });
+});

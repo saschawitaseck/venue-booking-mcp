@@ -1,0 +1,44 @@
+{
+  "name": "venue-booking-mcp",
+  "version": "0.1.0",
+  "description": "Reference remote MCP server for booking event venues, with fake venues and a hosted demo on Cloudflare Workers",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc -p .",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "test": "vitest run",
+    "e2e": "bash scripts/e2e.sh",
+    "ci": "npm run typecheck && npm run lint && npm test && npm run e2e"
+  },
+  "author": "Sascha Witaseck",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "temporal-polyfill": "^1.0.9",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.1"
+  },
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saschawitaseck/venue-booking-mcp.git"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261203.1": true
+  }
+}

@@ -9,6 +9,7 @@ import { AUTH_VALIDITY_DAYS, VENUES, type Venue, venueById, venueByOffer, type W
 import { addDays, addDuration, durationMs, formatInstant, localDate, zonedInstant } from "./time";
 
 export const HOLD_TTL = "PT15M"; // a date hold, demo length
+export const KEY_TTL = "PT24H"; // how long an idempotency_key is remembered: longer than the hold it made, so a late retry is recognised
 export const REQUEST_TTL = "PT15M"; // how long a demo request waits for an owner who never answers
 export const LEAD_DAYS = 14; // first bookable date, counted from today at the venue
 export const HORIZON_DAYS = 180; // last bookable date
@@ -29,6 +30,7 @@ interface KeptKey {
   slot_id: string;
   answer: HeldAnswer;
   created_ms: number;
+  ended?: "cancelled" | "used"; // why the hold is gone, when it did not simply expire
 }
 interface BookingRequest {
   booking_id: string;
@@ -52,7 +54,7 @@ export interface State {
   requests: Record<string, BookingRequest>;
   tours: Record<string, TourRequest>;
   cancelled: Record<string, number>; // hold_id -> when, kept for one hold TTL so a repeated cancel answers the same
-  keys: Record<string, KeptKey>; // idempotency_key -> the hold it created, kept for one hold TTL so a retry answers the same
+  keys: Record<string, KeptKey>; // idempotency_key -> the hold it created, kept for KEY_TTL so a retry is recognised even after the hold lapsed
 }
 
 export function emptyState(): State {
@@ -188,15 +190,19 @@ export class Calendar {
           `that idempotency_key already holds ${kept.slot_id} on ${kept.offer_id}; use a new key for another date`,
         );
       const id = kept.answer.hold_id;
-      if (!this.state.holds[id])
-        throw new DemoError(
-          `the hold made with that idempotency_key (${id}) is ${Object.hasOwn(this.state.cancelled, id) ? "cancelled" : "already used"}; use a new key to hold again`,
-        );
+      if (!this.state.holds[id]) {
+        const lapsed = kept.created_ms + durationMs(HOLD_TTL) <= this.now();
+        const why = kept.ended ?? (Object.hasOwn(this.state.cancelled, id) ? "cancelled" : lapsed ? "expired" : "used");
+        const is = { cancelled: "is cancelled", used: "is already used", expired: "has expired" }[why];
+        throw new DemoError(`the hold made with that idempotency_key (${id}) ${is}; use a new key to hold again`);
+      }
       return { ...kept.answer };
     }
     const v = this.offer(args.offer_id);
     this.assertOpen(v, args.slot_id);
     this.assertRoom();
+    if (key !== undefined && Object.keys(this.state.keys).length >= MAX_OPEN_ITEMS)
+      throw new DemoError("the demo is remembering as many idempotency_keys as it can; try again later");
     const now = this.now();
     const hold: Hold = {
       hold_id: this.ids("hold"),
@@ -226,6 +232,7 @@ export class Calendar {
     const h = this.state.holds[args.hold_id];
     if (!h) throw new DemoError(`unknown, expired or already used hold ${args.hold_id}`);
     delete this.state.holds[args.hold_id];
+    this.endKey(args.hold_id, "cancelled");
     this.state.cancelled[args.hold_id] = this.now();
     return { hold_id: args.hold_id, status: "cancelled", cancelled_at: new Date(this.now()).toISOString() };
   }
@@ -235,6 +242,7 @@ export class Calendar {
     const h = this.state.holds[args.hold_id];
     if (!h) throw new DemoError(`unknown, expired or already used hold ${args.hold_id}`);
     delete this.state.holds[args.hold_id];
+    this.endKey(args.hold_id, "used");
     const now = this.now();
     const req: BookingRequest = {
       booking_id: this.ids("bk"),
@@ -424,9 +432,12 @@ export class Calendar {
       Object.keys(this.state.holds).length +
       Object.keys(this.state.requests).length +
       Object.keys(this.state.tours).length +
-      Object.keys(this.state.cancelled).length +
-      Object.keys(this.state.keys).length;
+      Object.keys(this.state.cancelled).length;
     if (n >= MAX_OPEN_ITEMS) throw new DemoError("the demo calendar is full; try again in 15 minutes");
+  }
+
+  private endKey(hold_id: string, ended: "cancelled" | "used") {
+    for (const kept of Object.values(this.state.keys)) if (kept.answer.hold_id === hold_id) kept.ended = ended;
   }
 
   /** Drop lapsed holds, requests and kept keys. Runs before every call. */
@@ -438,7 +449,7 @@ export class Calendar {
     for (const [id, c] of Object.entries(this.state.cancelled))
       if (c + durationMs(HOLD_TTL) <= now) delete this.state.cancelled[id];
     for (const [k, kept] of Object.entries(this.state.keys))
-      if (kept.created_ms + durationMs(HOLD_TTL) <= now) delete this.state.keys[k];
+      if (kept.created_ms + durationMs(KEY_TTL) <= now) delete this.state.keys[k];
   }
 }
 

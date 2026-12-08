@@ -135,15 +135,48 @@ describe("demo lifetimes and bounds", () => {
 });
 
 describe("idempotency keys", () => {
-  it("a kept key lapses with its hold, and the retry then holds the date afresh", () => {
+  it("a key outlives its hold: a late retry is refused, not given a second hold", () => {
     const { cal, advance } = calendarAt(NOW);
     const args = { offer_id: "tram-shed-evening", slot_id: "2027-01-15", idempotency_key: "k".repeat(16) };
     const first = cal.createDateHold(args);
     advance(15 * MIN);
-    const later = cal.createDateHold(args);
-    expect(later.hold_id).not.toBe(first.hold_id);
-    expect(later.status).toBe("held");
-    expect(Object.keys(cal.state.holds)).toEqual([later.hold_id]);
+    expect(() => cal.createDateHold(args)).toThrow(`(${first.hold_id}) has expired; use a new key to hold again`);
+    expect(cal.state.holds).toEqual({});
+    advance(24 * 60 * MIN - 15 * MIN); // KEY_TTL after the first call: the key is forgotten
+    expect(cal.createDateHold(args).hold_id).not.toBe(first.hold_id);
+  });
+
+  it("says why a kept key's hold is gone: cancelled, used or expired", () => {
+    const { cal, advance } = calendarAt(NOW);
+    const hold = (slot_id: string, idempotency_key: string) =>
+      cal.createDateHold({ offer_id: "tram-shed-evening", slot_id, idempotency_key });
+    const a = hold("2027-01-15", "a".repeat(16));
+    const b = hold("2027-01-16", "b".repeat(16));
+    hold("2027-01-22", "c".repeat(16));
+    cal.cancelDateHold({ hold_id: a.hold_id });
+    cal.requestBooking({ hold_id: b.hold_id });
+    advance(20 * MIN); // the cancel record (15 minutes) is gone; the keys are not
+    const retry = (slot_id: string, key: string) => () => hold(slot_id, key);
+    expect(retry("2027-01-15", "a".repeat(16))).toThrow(`(${a.hold_id}) is cancelled`);
+    expect(retry("2027-01-16", "b".repeat(16))).toThrow(`(${b.hold_id}) is already used`);
+    expect(retry("2027-01-22", "c".repeat(16))).toThrow("has expired");
+  });
+
+  it("remembers at most MAX_OPEN_ITEMS keys, and a replay needs no room", () => {
+    const { cal } = calendarAt(NOW);
+    const answer = cal.createDateHold({
+      offer_id: "tram-shed-evening",
+      slot_id: "2027-01-15",
+      idempotency_key: "k".repeat(16),
+    });
+    for (let i = 1; i < MAX_OPEN_ITEMS; i++)
+      cal.state.keys[`kept-${i}`] = { ...cal.state.keys["k".repeat(16)], ended: "cancelled" };
+    const args = { offer_id: "lantern-hall-evening", slot_id: "2027-01-15" };
+    expect(() => cal.createDateHold({ ...args, idempotency_key: "n".repeat(16) })).toThrow(/remembering as many/);
+    expect(cal.createDateHold({ ...args }).status).toBe("held"); // no key: still fine
+    expect(
+      cal.createDateHold({ offer_id: "tram-shed-evening", slot_id: "2027-01-15", idempotency_key: "k".repeat(16) }),
+    ).toEqual(answer);
   });
 
   it("treats a key named like an Object.prototype member as a new key", () => {

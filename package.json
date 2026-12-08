@@ -1,6 +1,6 @@
 {
   "name": "venue-booking-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Reference remote MCP server for booking event venues, with fake venues and a hosted demo on Cloudflare Workers",
   "scripts": {
     "dev": "wrangler dev",

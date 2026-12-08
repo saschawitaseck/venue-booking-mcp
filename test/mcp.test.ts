@@ -167,6 +167,17 @@ describe("retrying a hold over MCP", () => {
     expect(after.text).toContain(`(${hold.data.hold_id}) is cancelled; use a new key`);
   });
 
+  it("refuses a late retry, after the hold lapsed, and places nothing", async () => {
+    const { cal, advance } = calendarAt(NOW);
+    const client = await clientFor(cal);
+    const hold = await call(client, "create_date_hold", { offer_id, slot_id, idempotency_key: key });
+    advance(15 * 60_000 + 1000); // one second past the hold's 15 minutes
+    const late = await call(client, "create_date_hold", { offer_id, slot_id, idempotency_key: key });
+    expect(late.isError).toBe(true);
+    expect(late.text).toContain(`(${hold.data.hold_id}) has expired; use a new key to hold again`);
+    expect(cal.state.holds).toEqual({}); // before this check, the retry placed a second hold
+  });
+
   it("gives 1 hold to 50 clients asking at once with their own keys, and refuses 49", async () => {
     const { cal } = calendarAt(NOW);
     const clients = await Promise.all(Array.from({ length: 50 }, () => clientFor(cal)));

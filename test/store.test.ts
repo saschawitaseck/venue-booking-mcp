@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_OPEN_ITEMS } from "../src/store";
+import { Calendar, emptyState, MAX_OPEN_ITEMS } from "../src/store";
 import { addDuration, formatInstant, zonedInstant } from "../src/time";
 import { calendarAt } from "./helpers";
 
@@ -131,6 +131,33 @@ describe("demo lifetimes and bounds", () => {
     const { cal } = calendarAt(NOW);
     for (let i = 0; i < MAX_OPEN_ITEMS; i++) cal.state.cancelled[`hold_x${i}`] = Date.parse(NOW);
     expect(() => cal.createDateHold({ offer_id: "lantern-hall-evening", slot_id: "2027-01-15" })).toThrow(/full/);
+  });
+});
+
+describe("idempotency keys", () => {
+  it("a kept key lapses with its hold, and the retry then holds the date afresh", () => {
+    const { cal, advance } = calendarAt(NOW);
+    const args = { offer_id: "tram-shed-evening", slot_id: "2027-01-15", idempotency_key: "k".repeat(16) };
+    const first = cal.createDateHold(args);
+    advance(15 * MIN);
+    const later = cal.createDateHold(args);
+    expect(later.hold_id).not.toBe(first.hold_id);
+    expect(later.status).toBe("held");
+    expect(Object.keys(cal.state.holds)).toEqual([later.hold_id]);
+  });
+
+  it("treats a key named like an Object.prototype member as a new key", () => {
+    const { cal } = calendarAt(NOW);
+    const args = { offer_id: "tram-shed-evening", slot_id: "2027-01-15", idempotency_key: "propertyIsEnumerable" };
+    expect(cal.createDateHold(args)).toEqual(cal.createDateHold(args));
+  });
+
+  it("loads a calendar saved before idempotency keys existed", () => {
+    const saved = JSON.parse(JSON.stringify(emptyState()));
+    delete saved.keys;
+    const cal = new Calendar(saved, () => Date.parse(NOW));
+    const args = { offer_id: "tram-shed-evening", slot_id: "2027-01-15", idempotency_key: "k".repeat(16) };
+    expect(cal.createDateHold(args)).toEqual(cal.createDateHold(args));
   });
 });
 

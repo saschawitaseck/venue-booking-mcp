@@ -2,7 +2,8 @@
 # End to end, against the real Worker in workerd (wrangler dev) with fresh state:
 #   1. MCP Inspector CLI lists the tools and calls one
 #   2. a foreign Origin is refused on localhost (DNS rebinding guard)
-#   3. 50 MCP clients race to hold the same date; exactly one may win
+#   3. 50 MCP clients race to hold the same date; exactly one may win, and its
+#      retries with the same idempotency_key get the same hold back
 #   4. booked-services-kit (bsk) runs its lifecycle checks, if bsk is installed
 # Usage: scripts/e2e.sh            (PORT=8799 by default)
 set -euo pipefail

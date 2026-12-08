@@ -48,13 +48,15 @@ Four read tools, then five write tools. Anthropic's [connector checklist](https:
 | `search_open_dates`  | Open dates per venue with start, end and day rate; filter by venue, dates, guests                | true     | false       | true       |
 | `get_quote_range`    | Lowest and highest day rate over open dates, plus deposit, balance, no-show and withdrawal terms | true     | false       | true       |
 | `list_tours`         | Open viewing slots at one venue in the next six weeks                                            | true     | false       | true       |
-| `create_date_hold`   | Holds one date for 15 minutes; a second hold on the same date is refused                         | false    | true        | false      |
+| `create_date_hold`   | Holds one date for 15 minutes; a second hold is refused, a same-key retry gets the first back    | false    | true        | false      |
 | `cancel_date_hold`   | Releases a hold; repeating the call gives the same answer                                        | false    | true        | true       |
 | `request_booking`    | Turns a hold into a booking request, pending owner approval; returns the booking record          | false    | true        | false      |
 | `request_reschedule` | Moves a pending request to another open date; same booking, new version, F restated              | false    | true        | false      |
 | `request_tour`       | Asks for a viewing, pending owner approval                                                       | false    | true        | false      |
 
 `openWorldHint` is `false` on all of them: the server talks to nothing outside itself. No tool takes a name, email address, phone number or card, so the calendar holds no personal data. Errors say what to fix ("2027-01-13 is not open at lantern-hall-austin (held, requested, outside the bookable range, or not a hire day)").
+
+**Retrying a hold.** If the reply to `create_date_hold` is lost, the caller can't tell whether it holds the date. Without a key, its own retry is refused as if someone else held the date, and the hold it never saw blocks the date for 15 minutes. With `idempotency_key` (a new UUID per date you mean to hold), a retry with the same key gets the first answer back: same `hold_id`, same `expires_at`, nothing new placed. Another caller, or the same key for another date, is still refused. There are no accounts, so the key ties a retry to the first call the way a `hold_id` ties a cancel to its hold; keep it as private. A key is kept as long as its hold, 15 minutes. It is the `Idempotency-Key` pattern of [draft-ietf-httpapi-idempotency-key-header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/), as a tool argument.
 
 ## The venues
 
@@ -114,12 +116,13 @@ A venue hired for a fixed date usually has no withdrawal right in the EU (Direct
 
 ## What the tests prove
 
-`npm test` (21 tests) runs the real MCP handler in-process with a pinned clock. `npm run e2e` starts the Worker in `wrangler dev` with empty state and checks it from outside. Last run, 8 Dec 2026:
+`npm test` (28 tests) runs the real MCP handler in-process with a pinned clock. `npm run e2e` starts the Worker in `wrangler dev` with empty state and checks it from outside. Last run, 8 Dec 2026:
 
 - **No double booking under load.** 50 MCP clients ask for the same date at the same moment: 1 hold granted, 49 refused. One Durable Object owns the calendar, and each hold checks and writes the date in one synchronous step inside it, so the check and the write can't interleave.
 - **"P2D" is two calendar days, not 48 hours.** Days in a duration are read the way ISO 8601, RFC 5545 and JavaScript's Temporal read them: same wall clock, however many hours that is. A Melbourne event that ends Fri 2 Apr 2027 at 23:30 has its two-day contest window end Sun 4 Apr at 23:30, after clocks go back: 49 hours. In Austin, on the weekend clocks go forward, it is 47 hours. Each record names the venue's zone in `timing.tz`. With booked-services-kit at commit `ac27d33`, which counts contest-window days as calendar days in `timing.tz`, both records pass F1; the published kit before that commit fails the Austin one. Code that adds 48 hours to an instant is an hour off in both, in opposite directions. A test checks the date math against JavaScript's Temporal API (via `temporal-polyfill`) for every day of 2027 in all four zones, including times that fall in a clock-change gap or overlap: 26,280 sums, all equal.
 - **The authorization is checked against F, not against the event.** Osaka's 7-day authorization lapses before F on every date, so the record names the agreed-fee fallback. Austin's 30-day one covers a date two weeks out but not one in March, so the record says how it is renewed. A reschedule keeps the original authorization time, which is how a later date can outrun it.
 - **A web page can't reach your local server.** On localhost the server refuses any Host or Origin that isn't localhost (DNS rebinding); the e2e run sends a foreign Origin and gets 403.
+- **A lost reply doesn't strand a hold.** The same client retrying `create_date_hold` with its `idempotency_key` gets the original `hold_id` back; a different client, with no key or its own, is still refused; 50 clients with their own keys asking at once get 1 hold and 49 refusals. Without a key, the retry is refused like a stranger's (`test/mcp.test.ts`, "retrying a hold over MCP"). Against the Worker, `npm run e2e` has the winner of the 50-client race retry five times at once with its key: each retry gets its own `hold_id` back.
 - **Nothing confirms.** Every write answers `held`, `cancelled` or `pending_owner_approval`. Because no owner sits behind the demo, holds and requests lapse after 15 minutes and the dates reopen.
 - **Lifecycle checks pass.** [booked-services-kit](https://github.com/saschawitaseck/booked-services-kit), run over Streamable HTTP with [`bsk-map.json`](bsk-map.json) to map its operation names to these tools:
 

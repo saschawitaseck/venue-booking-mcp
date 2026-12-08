@@ -122,6 +122,68 @@ describe("lifecycle over MCP", () => {
   });
 });
 
+describe("retrying a hold over MCP", () => {
+  // The reply to the first create_date_hold is lost; the caller can't tell whether the hold exists.
+  const offer_id = "tram-shed-evening";
+  const slot_id = "2027-01-15";
+  const key = "hold-for-the-15th-from-my-client";
+
+  it("retry by the same client returns the original hold", async () => {
+    const { cal } = calendarAt(NOW);
+    const client = await clientFor(cal);
+    const first = await call(client, "create_date_hold", { offer_id, slot_id, idempotency_key: key });
+    const retry = await call(client, "create_date_hold", { offer_id, slot_id, idempotency_key: key });
+    expect(first.isError).toBe(false);
+    expect(retry.isError).toBe(false);
+    expect(retry.data).toEqual(first.data); // same hold_id, status "held", same expires_at
+    expect(Object.keys(cal.state.holds)).toEqual([first.data.hold_id]); // the retry placed nothing new
+    // Without a key, the same retry is refused as if a stranger held the date:
+    const bare = await call(client, "create_date_hold", { offer_id, slot_id });
+    expect(bare.text).toContain("is not open");
+  });
+
+  it("a different client is still refused", async () => {
+    const { cal } = calendarAt(NOW);
+    const mine = await clientFor(cal);
+    const theirs = await clientFor(cal);
+    await call(mine, "create_date_hold", { offer_id, slot_id, idempotency_key: key });
+    for (const args of [{}, { idempotency_key: "hold-for-the-15th-from-their-client" }]) {
+      const other = await call(theirs, "create_date_hold", { offer_id, slot_id, ...args });
+      expect(other.isError).toBe(true);
+      expect(other.text).toContain("is not open");
+    }
+  });
+
+  it("refuses a key reused for another date, and never replays a hold that is gone", async () => {
+    const { cal } = calendarAt(NOW);
+    const client = await clientFor(cal);
+    const hold = await call(client, "create_date_hold", { offer_id, slot_id, idempotency_key: key });
+    const other = await call(client, "create_date_hold", { offer_id, slot_id: "2027-01-16", idempotency_key: key });
+    expect(other.isError).toBe(true);
+    expect(other.text).toContain("already holds 2027-01-15 on tram-shed-evening; use a new key");
+    await call(client, "cancel_date_hold", { hold_id: hold.data.hold_id });
+    const after = await call(client, "create_date_hold", { offer_id, slot_id, idempotency_key: key });
+    expect(after.isError).toBe(true);
+    expect(after.text).toContain(`(${hold.data.hold_id}) is cancelled; use a new key`);
+  });
+
+  it("gives 1 hold to 50 clients asking at once with their own keys, and refuses 49", async () => {
+    const { cal } = calendarAt(NOW);
+    const clients = await Promise.all(Array.from({ length: 50 }, () => clientFor(cal)));
+    const answers = await Promise.all(
+      clients.map((c, i) =>
+        call(c, "create_date_hold", {
+          offer_id,
+          slot_id,
+          idempotency_key: `client-${String(i).padStart(2, "0")}-key-0001`,
+        }),
+      ),
+    );
+    expect(answers.filter((a) => !a.isError)).toHaveLength(1);
+    expect(answers.filter((a) => a.isError && a.text.includes("is not open"))).toHaveLength(49);
+  });
+});
+
 function addDays(date: string, n: number) {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);

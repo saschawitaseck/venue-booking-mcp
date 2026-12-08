@@ -23,6 +23,13 @@ interface Hold {
   created_ms: number;
   expires_ms: number;
 }
+type HeldAnswer = { hold_id: string; offer_id: string; slot_id: string; status: "held"; expires_at: string };
+interface KeptKey {
+  offer_id: string;
+  slot_id: string;
+  answer: HeldAnswer;
+  created_ms: number;
+}
 interface BookingRequest {
   booking_id: string;
   offer_id: string;
@@ -45,10 +52,11 @@ export interface State {
   requests: Record<string, BookingRequest>;
   tours: Record<string, TourRequest>;
   cancelled: Record<string, number>; // hold_id -> when, kept for one hold TTL so a repeated cancel answers the same
+  keys: Record<string, KeptKey>; // idempotency_key -> the hold it created, kept for one hold TTL so a retry answers the same
 }
 
 export function emptyState(): State {
-  return { holds: {}, requests: {}, tours: {}, cancelled: {} };
+  return { holds: {}, requests: {}, tours: {}, cancelled: {}, keys: {} };
 }
 
 export type Clock = () => number;
@@ -61,7 +69,9 @@ export class Calendar {
     public state: State,
     private now: Clock = Date.now,
     private ids: Ids = randomIds,
-  ) {}
+  ) {
+    state.keys ??= {}; // state saved before idempotency keys existed has none
+  }
 
   // ------------------------------------------------------------------ reads
 
@@ -162,8 +172,28 @@ export class Calendar {
 
   // ----------------------------------------------------------------- writes
 
-  createDateHold(args: { offer_id: string; slot_id: string }) {
+  /**
+   * With an idempotency_key, a retry gets the first answer back instead of a
+   * refusal, so a caller that lost the reply can't strand its own hold. The key
+   * is the only thing that ties a retry to the first call (there are no
+   * accounts), so it works like the hold_id: whoever has it has the hold.
+   */
+  createDateHold(args: { offer_id: string; slot_id: string; idempotency_key?: string }): HeldAnswer {
     this.expire();
+    const key = args.idempotency_key;
+    const kept = key !== undefined && Object.hasOwn(this.state.keys, key) ? this.state.keys[key] : undefined;
+    if (kept) {
+      if (kept.offer_id !== args.offer_id || kept.slot_id !== args.slot_id)
+        throw new DemoError(
+          `that idempotency_key already holds ${kept.slot_id} on ${kept.offer_id}; use a new key for another date`,
+        );
+      const id = kept.answer.hold_id;
+      if (!this.state.holds[id])
+        throw new DemoError(
+          `the hold made with that idempotency_key (${id}) is ${Object.hasOwn(this.state.cancelled, id) ? "cancelled" : "already used"}; use a new key to hold again`,
+        );
+      return { ...kept.answer };
+    }
     const v = this.offer(args.offer_id);
     this.assertOpen(v, args.slot_id);
     this.assertRoom();
@@ -176,13 +206,16 @@ export class Calendar {
       expires_ms: now + durationMs(HOLD_TTL),
     };
     this.state.holds[hold.hold_id] = hold;
-    return {
+    const answer: HeldAnswer = {
       hold_id: hold.hold_id,
       offer_id: hold.offer_id,
       slot_id: hold.slot_id,
       status: "held",
       expires_at: formatInstant(hold.expires_ms, v.tz),
     };
+    if (key !== undefined)
+      this.state.keys[key] = { offer_id: hold.offer_id, slot_id: hold.slot_id, answer, created_ms: now };
+    return { ...answer };
   }
 
   cancelDateHold(args: { hold_id: string }) {
@@ -391,11 +424,12 @@ export class Calendar {
       Object.keys(this.state.holds).length +
       Object.keys(this.state.requests).length +
       Object.keys(this.state.tours).length +
-      Object.keys(this.state.cancelled).length;
+      Object.keys(this.state.cancelled).length +
+      Object.keys(this.state.keys).length;
     if (n >= MAX_OPEN_ITEMS) throw new DemoError("the demo calendar is full; try again in 15 minutes");
   }
 
-  /** Drop lapsed holds and requests. Runs before every call. */
+  /** Drop lapsed holds, requests and kept keys. Runs before every call. */
   expire() {
     const now = this.now();
     for (const [id, h] of Object.entries(this.state.holds)) if (h.expires_ms <= now) delete this.state.holds[id];
@@ -403,6 +437,8 @@ export class Calendar {
     for (const [id, t] of Object.entries(this.state.tours)) if (t.lapses_ms <= now) delete this.state.tours[id];
     for (const [id, c] of Object.entries(this.state.cancelled))
       if (c + durationMs(HOLD_TTL) <= now) delete this.state.cancelled[id];
+    for (const [k, kept] of Object.entries(this.state.keys))
+      if (kept.created_ms + durationMs(HOLD_TTL) <= now) delete this.state.keys[k];
   }
 }
 

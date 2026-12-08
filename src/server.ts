@@ -4,7 +4,7 @@ import { McpServer, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { type Calendar, DemoError } from "./store";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 // Anthropic's connector checklist asks for readOnlyHint: true on reads and
 // destructiveHint: true on any tool that modifies data, so clients can ask the
@@ -157,7 +157,18 @@ export function buildServer(cal: Calendar, afterWrite: () => Promise<void> = asy
       title: "Hold a date",
       description:
         "Hold one open date for 15 minutes so no one else can take it. No payment. A second hold on the same date is refused.",
-      inputSchema: z.object({ offer_id: z.string(), slot_id: date.describe("a slot_id from search_open_dates") }),
+      inputSchema: z.object({
+        offer_id: z.string(),
+        slot_id: date.describe("a slot_id from search_open_dates"),
+        idempotency_key: z
+          .string()
+          .min(16)
+          .max(128)
+          .optional()
+          .describe(
+            "A new random value, such as a UUID, per date you mean to hold. Send it again on a retry to get the same hold back.",
+          ),
+      }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
     async (a) => write(() => cal.createDateHold(a)),

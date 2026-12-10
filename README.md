@@ -165,7 +165,7 @@ CI runs the same on every push: pre-commit (Biome, gitleaks, file checks), typec
 
 ## About
 
-Made in Berlin by Sascha Witaseck, who builds [Carver](https://meetcarver.com), the one platform that runs your whole business. Questions and pull requests welcome.
+Made by Sascha Witaseck, who is building [Carver](https://meetcarver.com). Carver's goal is to be the thing every local business runs on. Questions and pull requests welcome.
 
 ## License
 

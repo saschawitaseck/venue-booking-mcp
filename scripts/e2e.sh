@@ -32,7 +32,7 @@ if (t.length !== 9) process.exit(1);' "${STATE}/tools.json"
 
 echo "== MCP Inspector CLI: tools/call get_quote_range"
 npx -y "$INSPECTOR" --cli "$URL" --transport http --method tools/call \
-  --tool-name get_quote_range --tool-arg venue_id=alte-druckerei-berlin >"${STATE}/quote.json"
+  --tool-name get_quote_range --tool-arg venue_id=ancienne-imprimerie-lyon >"${STATE}/quote.json"
 node -e 'const r = require(process.argv[1]).structuredContent; console.log(`  ${r.venue_id}: ${r.currency} ${r.range.min}-${r.range.max}`)' "${STATE}/quote.json"
 
 echo "== DNS rebinding guard"

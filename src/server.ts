@@ -4,7 +4,7 @@ import { McpServer, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { type Calendar, DemoError } from "./store";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.2";
 
 // Anthropic's connector checklist asks for readOnlyHint: true on reads and
 // destructiveHint: true on any tool that modifies data, so clients can ask the
@@ -77,7 +77,7 @@ export function buildServer(cal: Calendar, afterWrite: () => Promise<void> = asy
     { name: "venue-booking-mcp", title: "Venue booking (fake demo)", version: VERSION },
     {
       instructions:
-        "Four fake venues (Austin, Berlin, Osaka, Melbourne). Read tools change nothing. Write tools only hold dates and " +
+        "Four fake venues (Austin, Lyon, Osaka, Melbourne). Read tools change nothing. Write tools only hold dates and " +
         "send requests that stay pending owner approval; nothing is confirmed or charged. Amounts are in the " +
         "currency's minor unit (cents; whole yen for JPY).",
     },

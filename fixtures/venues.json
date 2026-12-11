@@ -26,14 +26,14 @@
       "tours": { "days": ["tue", "wed"], "starts_local": "16:00", "length": "PT30M" }
     },
     {
-      "venue_id": "alte-druckerei-berlin",
-      "offer_id": "alte-druckerei-evening",
-      "name": "Alte Druckerei (fake)",
-      "website": "https://alte-druckerei.example",
-      "city": "Berlin",
-      "country": "DE",
-      "jurisdiction": "DE-BE",
-      "tz": "Europe/Berlin",
+      "venue_id": "ancienne-imprimerie-lyon",
+      "offer_id": "ancienne-imprimerie-evening",
+      "name": "L'Ancienne Imprimerie (fake)",
+      "website": "https://ancienne-imprimerie.example",
+      "city": "Lyon",
+      "country": "FR",
+      "jurisdiction": "FR-ARA",
+      "tz": "Europe/Paris",
       "currency": "EUR",
       "capacity": 120,
       "hire": {
@@ -49,7 +49,7 @@
       "no_show": { "fee": "deposit", "grace_period": "PT1H" },
       "withdrawal": {
         "rule": "none",
-        "basis": "Directive 2011/83/EU Art. 16(l) and BGB § 312g(2) No. 9: leisure services booked for a specific date generally have no withdrawal right. Not legal advice."
+        "basis": "Directive 2011/83/EU Art. 16(l) and French Code de la consommation Art. L221-28 12°: leisure services booked for a specific date generally have no withdrawal right. Not legal advice."
       },
       "tours": { "days": ["mon", "thu"], "starts_local": "17:00", "length": "PT30M" }
     },

@@ -54,7 +54,7 @@ describe("calendar days", () => {
     expect(
       addDuration(at("2027-04-03T12:00:00+11:00"), "P1D", "Australia/Melbourne") - at("2027-04-03T12:00:00+11:00"),
     ).toBe(25 * H);
-    expect(addDuration(at("2027-01-10T12:00:00+01:00"), "P1D", "Europe/Berlin") - at("2027-01-10T12:00:00+01:00")).toBe(
+    expect(addDuration(at("2027-01-10T12:00:00+01:00"), "P1D", "Europe/Paris") - at("2027-01-10T12:00:00+01:00")).toBe(
       24 * H,
     );
     // hours stay exact
@@ -80,7 +80,7 @@ describe("money", () => {
 
   it("reports a price range from the fixture day rates", () => {
     const { cal } = calendarAt(NOW);
-    const q = cal.getQuoteRange({ venue_id: "alte-druckerei-berlin" });
+    const q = cal.getQuoteRange({ venue_id: "ancienne-imprimerie-lyon" });
     expect(q.range).toEqual({ min: 240000, max: 380000 });
     expect(q.currency).toBe("EUR");
   });
@@ -197,7 +197,7 @@ describe("idempotency keys", () => {
 describe("calendar days agree with Temporal", () => {
   it("matches Temporal.ZonedDateTime.add for every day of 2027 in all four venue zones, gaps and overlaps included", async () => {
     const { Temporal } = await import("temporal-polyfill");
-    const zones = ["America/Chicago", "Europe/Berlin", "Asia/Tokyo", "Australia/Melbourne"];
+    const zones = ["America/Chicago", "Europe/Paris", "Asia/Tokyo", "Australia/Melbourne"];
     const durations = ["P1D", "P2D", "P14D", "PT5H", "PT6H", "PT15M"];
     let checked = 0;
     for (const tz of zones) {

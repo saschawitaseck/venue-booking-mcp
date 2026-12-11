@@ -49,9 +49,9 @@ describe("lifecycle over MCP", () => {
   it("holds, refuses a second hold, requests, reschedules and restates F", async () => {
     const { cal } = calendarAt(NOW);
     const client = await clientFor(cal);
-    const open = (await call(client, "search_open_dates", { venue_id: "alte-druckerei-berlin" })).data;
+    const open = (await call(client, "search_open_dates", { venue_id: "ancienne-imprimerie-lyon" })).data;
     const [first, second] = open.offers[0].slots;
-    const offer_id = "alte-druckerei-evening";
+    const offer_id = "ancienne-imprimerie-evening";
 
     const hold = await call(client, "create_date_hold", { offer_id, slot_id: first.slot_id });
     expect(hold.isError).toBe(false);
@@ -75,7 +75,7 @@ describe("lifecycle over MCP", () => {
     expect(moved.final_not_before).not.toBe(rec.final_not_before);
 
     // the old date is open again, the new one is not
-    const after = (await call(client, "search_open_dates", { venue_id: "alte-druckerei-berlin", limit: 50 })).data;
+    const after = (await call(client, "search_open_dates", { venue_id: "ancienne-imprimerie-lyon", limit: 50 })).data;
     const ids = after.offers[0].slots.map((s: { slot_id: string }) => s.slot_id);
     expect(ids).toContain(first.slot_id);
     expect(ids).not.toContain(second.slot_id);

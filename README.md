@@ -23,7 +23,7 @@ In a second terminal, list the tools and call one with the [MCP Inspector](https
 ```sh
 npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8787/mcp --transport http --method tools/list
 npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8787/mcp --transport http \
-  --method tools/call --tool-name get_quote_range --tool-arg venue_id=alte-druckerei-berlin
+  --method tools/call --tool-name get_quote_range --tool-arg venue_id=ancienne-imprimerie-lyon
 ```
 
 No Cloudflare account is needed for this; `wrangler dev` runs the Worker and its Durable Object on your machine.
@@ -36,7 +36,7 @@ Use the hosted demo URL, or your own deployment's URL, including the `/mcp` path
 - **ChatGPT**: Plugins, the plus button, "Add custom MCP server", paste the URL. See [OpenAI's guide](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt).
 - **Any MCP client**: point it at the URL over Streamable HTTP. The server answers both the 2026-07-28 protocol and 2025-era clients (stateless).
 
-Then ask something like "Which of the demo venues are free on a Saturday in February, and what would the Berlin one cost?"
+Then ask something like "Which of the demo venues are free on a Saturday in February, and what would the Lyon one cost?"
 
 ## Tools
 
@@ -60,12 +60,12 @@ Four read tools, then five write tools. Anthropic's [connector checklist](https:
 
 ## The venues
 
-| Venue                | Where                | Currency | Hire                       | Deposit | What backs the balance                                           |
-| -------------------- | -------------------- | -------- | -------------------------- | ------- | ---------------------------------------------------------------- |
-| Lantern Hall         | Austin, Texas, US    | USD      | Fri, Sat from 18:00, 5 h   | 25%     | a 30-day card authorization, renewed before it lapses            |
-| Alte Druckerei       | Berlin, Germany      | EUR      | Thu to Sat from 19:00, 6 h | 30%     | nothing held; invoiced, due 14 days after                        |
-| Kawabata Garden Room | Osaka, Japan         | JPY      | Sat, Sun from 11:00, 4 h   | 50%     | a 7-day card authorization; if it lapses, the agreed fee applies |
-| Tram Shed Loft       | Melbourne, Australia | AUD      | Fri, Sat from 18:30, 5 h   | 20%     | nothing held; paid on the night                                  |
+| Venue                 | Where                | Currency | Hire                       | Deposit | What backs the balance                                           |
+| --------------------- | -------------------- | -------- | -------------------------- | ------- | ---------------------------------------------------------------- |
+| Lantern Hall          | Austin, Texas, US    | USD      | Fri, Sat from 18:00, 5 h   | 25%     | a 30-day card authorization, renewed before it lapses            |
+| L'Ancienne Imprimerie | Lyon, France         | EUR      | Thu to Sat from 19:00, 6 h | 30%     | nothing held; invoiced, due 14 days after                        |
+| Kawabata Garden Room  | Osaka, Japan         | JPY      | Sat, Sun from 11:00, 4 h   | 50%     | a 7-day card authorization; if it lapses, the agreed fee applies |
+| Tram Shed Loft        | Melbourne, Australia | AUD      | Fri, Sat from 18:30, 5 h   | 20%     | nothing held; paid on the night                                  |
 
 All four are invented, on `.example` domains ([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606)). They live in [`fixtures/venues.json`](fixtures/venues.json). Dates are a fixed weekly pattern from 14 to 180 days ahead; prices are fixed day rates. There is no availability or pricing logic to speak of, on purpose. Amounts are in the currency's minor unit: cents, and whole yen for JPY, which has none.
 
@@ -75,7 +75,7 @@ All four are invented, on `.example` domains ([RFC 2606](https://www.rfc-editor.
 
 ```json
 {
-  "booking_id": "bk_118b3c5d77164693bf4d",
+  "booking_id": "bk_ca89de5860894f278373",
   "version": 1,
   "status": "pending_owner_approval",
   "approval": { "status": "pending_owner_approval", "respond_by": "2027-01-20T10:15:00+01:00" },
@@ -86,9 +86,9 @@ All four are invented, on `.example` domains ([RFC 2606](https://www.rfc-editor.
     "starts_at": "2027-03-26T19:00:00+01:00",
     "arrival_window": { "opens_before": "PT0M", "closes_after": "PT6H" },
     "contest_window": "P1D",
-    "tz": "Europe/Berlin"
+    "tz": "Europe/Paris"
   },
-  "withdrawal": { "rule": "none", "jurisdiction": "DE-BE", "tz": "Europe/Berlin", "deadline": null },
+  "withdrawal": { "rule": "none", "jurisdiction": "FR-ARA", "tz": "Europe/Paris", "deadline": null },
   "payment": {
     "schedules": [
       { "kind": "deposit", "amount": 96000, "due_at": "2027-01-20T10:00:00+01:00" },
@@ -100,7 +100,7 @@ All four are invented, on `.example` domains ([RFC 2606](https://www.rfc-editor.
   "no_show": {
     "fee": { "amount": 96000, "currency": "EUR" },
     "grace_period": "PT1H",
-    "attendance_recorded_by": "https://alte-druckerei.example/.well-known/attendance"
+    "attendance_recorded_by": "https://ancienne-imprimerie.example/.well-known/attendance"
   },
   "final_not_before": "2027-03-28T01:00:00+01:00"
 }

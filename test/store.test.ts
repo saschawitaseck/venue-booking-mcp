@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Calendar, emptyState, MAX_OPEN_ITEMS } from "../src/store";
+import { Calendar, emptyState, MAX_ENDED_KEYS, MAX_OPEN_ITEMS } from "../src/store";
 import { addDuration, formatInstant, zonedInstant } from "../src/time";
 import { calendarAt } from "./helpers";
 
@@ -162,21 +162,40 @@ describe("idempotency keys", () => {
     expect(retry("2027-01-22", "c".repeat(16))).toThrow("has expired");
   });
 
-  it("remembers at most MAX_OPEN_ITEMS keys, and a replay needs no room", () => {
+  it("remembers at most MAX_ENDED_KEYS keys of holds that are gone, and a replay needs no room", () => {
     const { cal } = calendarAt(NOW);
     const answer = cal.createDateHold({
       offer_id: "tram-shed-evening",
       slot_id: "2027-01-15",
       idempotency_key: "k".repeat(16),
     });
-    for (let i = 1; i < MAX_OPEN_ITEMS; i++)
-      cal.state.keys[`kept-${i}`] = { ...cal.state.keys["k".repeat(16)], ended: "cancelled" };
+    const kept = cal.state.keys["k".repeat(16)];
+    for (let i = 0; i < MAX_ENDED_KEYS; i++)
+      cal.state.keys[`kept-${i}`] = {
+        ...kept,
+        answer: { ...kept.answer, hold_id: `hold_gone${i}` },
+        ended: "cancelled",
+      };
     const args = { offer_id: "lantern-hall-evening", slot_id: "2027-01-15" };
     expect(() => cal.createDateHold({ ...args, idempotency_key: "n".repeat(16) })).toThrow(/remembering as many/);
     expect(cal.createDateHold({ ...args }).status).toBe("held"); // no key: still fine
     expect(
       cal.createDateHold({ offer_id: "tram-shed-evening", slot_id: "2027-01-15", idempotency_key: "k".repeat(16) }),
     ).toEqual(answer);
+  });
+
+  it("does not count keys of cancelled holds toward the key bound, and still refuses their late retry", () => {
+    const { cal, advance } = calendarAt(NOW);
+    const args = { offer_id: "tram-shed-evening", slot_id: "2027-01-15" };
+    for (let i = 0; i < MAX_OPEN_ITEMS; i++) {
+      if (i > 0 && i % 250 === 0) advance(16 * MIN); // let the cancel records (15 minutes) make room
+      const h = cal.createDateHold({ ...args, idempotency_key: `released-${String(i).padStart(8, "0")}` });
+      cal.cancelDateHold({ hold_id: h.hold_id });
+    }
+    expect(cal.createDateHold({ ...args, idempotency_key: "n".repeat(16) }).status).toBe("held");
+    expect(() => cal.createDateHold({ ...args, idempotency_key: "released-00000000" })).toThrow(
+      "(hold_1) is cancelled; use a new key to hold again",
+    );
   });
 
   it("treats a key named like an Object.prototype member as a new key", () => {

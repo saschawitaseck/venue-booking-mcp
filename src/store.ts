@@ -14,6 +14,11 @@ export const REQUEST_TTL = "PT15M"; // how long a demo request waits for an owne
 export const LEAD_DAYS = 14; // first bookable date, counted from today at the venue
 export const HORIZON_DAYS = 180; // last bookable date
 export const MAX_OPEN_ITEMS = 500; // bound on the demo's stored state
+// Bound on kept keys whose hold is gone (cancelled, used or expired), so the saved
+// state stays small. Keys of live holds need no bound of their own: MAX_OPEN_ITEMS
+// already bounds the holds. 500 holds made and released inside a day must not lock
+// keyed holds out, so the bound is set well above what a day of normal use leaves.
+export const MAX_ENDED_KEYS = 5 * MAX_OPEN_ITEMS;
 
 export class DemoError extends Error {}
 
@@ -201,7 +206,7 @@ export class Calendar {
     const v = this.offer(args.offer_id);
     this.assertOpen(v, args.slot_id);
     this.assertRoom();
-    if (key !== undefined && Object.keys(this.state.keys).length >= MAX_OPEN_ITEMS)
+    if (key !== undefined && this.endedKeys() >= MAX_ENDED_KEYS)
       throw new DemoError("the demo is remembering as many idempotency_keys as it can; try again later");
     const now = this.now();
     const hold: Hold = {
@@ -434,6 +439,13 @@ export class Calendar {
       Object.keys(this.state.tours).length +
       Object.keys(this.state.cancelled).length;
     if (n >= MAX_OPEN_ITEMS) throw new DemoError("the demo calendar is full; try again in 15 minutes");
+  }
+
+  /** Kept keys whose hold is gone. Only these are bounded; a late retry of any of them is refused. */
+  private endedKeys(): number {
+    let n = 0;
+    for (const kept of Object.values(this.state.keys)) if (!own(this.state.holds, kept.answer.hold_id)) n++;
+    return n;
   }
 
   private endKey(hold_id: string, ended: "cancelled" | "used") {

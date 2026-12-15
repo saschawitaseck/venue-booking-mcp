@@ -204,6 +204,63 @@ describe("idempotency keys", () => {
     expect(cal.createDateHold(args)).toEqual(cal.createDateHold(args));
   });
 
+  it.each(["__proto__", "constructor", "toString"])(
+    "stores %s as an idempotency_key: the second call returns the first hold, also after a save and load",
+    (key) => {
+      const { cal } = calendarAt(NOW);
+      const args = { offer_id: "tram-shed-evening", slot_id: "2027-01-15", idempotency_key: key };
+      const first = cal.createDateHold(args);
+      expect(cal.createDateHold(args)).toEqual(first);
+      expect(Object.keys(cal.state.holds)).toEqual([first.hold_id]);
+      expect(Object.getPrototypeOf(cal.state.keys)).toBe(Object.prototype);
+      for (const saved of [JSON.parse(JSON.stringify(cal.state)), structuredClone(cal.state)]) {
+        const loaded = new Calendar(saved, () => Date.parse(NOW));
+        expect(loaded.createDateHold(args)).toEqual(first);
+        expect(Object.keys(loaded.state.holds)).toEqual([first.hold_id]);
+      }
+    },
+  );
+
+  it("keeps no key for a keyed request that was refused before a hold existed", () => {
+    const { cal } = calendarAt(NOW);
+    const key = "r".repeat(16);
+    // inside the 14-day lead time: refused before any hold is made
+    expect(() =>
+      cal.createDateHold({ offer_id: "tram-shed-evening", slot_id: "2026-12-10", idempotency_key: key }),
+    ).toThrow(/is not open/);
+    expect(cal.state.keys).toEqual({});
+    // the key was never taken, so it holds an open date afterwards
+    expect(
+      cal.createDateHold({ offer_id: "tram-shed-evening", slot_id: "2027-01-15", idempotency_key: key }).status,
+    ).toBe("held");
+  });
+
+  it("keeps no key for a keyed request refused by a full calendar or by the key bound", () => {
+    const { cal } = calendarAt(NOW);
+    for (let i = 0; i < MAX_OPEN_ITEMS; i++) cal.state.cancelled[`hold_old${i}`] = Date.parse(NOW);
+    const args = { offer_id: "tram-shed-evening", slot_id: "2027-01-15", idempotency_key: "f".repeat(16) };
+    expect(() => cal.createDateHold(args)).toThrow(/calendar is full/);
+    expect(cal.state.keys).toEqual({});
+    cal.state.cancelled = {};
+    for (let i = 0; i < MAX_ENDED_KEYS; i++)
+      cal.state.keys[`kept-${i}`] = {
+        offer_id: "lantern-hall-evening",
+        slot_id: "2027-01-15",
+        answer: {
+          hold_id: `hold_gone${i}`,
+          offer_id: "lantern-hall-evening",
+          slot_id: "2027-01-15",
+          status: "held",
+          expires_at: NOW,
+        },
+        created_ms: Date.parse(NOW),
+        ended: "cancelled",
+      };
+    expect(() => cal.createDateHold(args)).toThrow(/remembering as many/);
+    expect(Object.hasOwn(cal.state.keys, args.idempotency_key)).toBe(false);
+    expect(Object.keys(cal.state.keys)).toHaveLength(MAX_ENDED_KEYS);
+  });
+
   it("loads a calendar saved before idempotency keys existed", () => {
     const saved = JSON.parse(JSON.stringify(emptyState()));
     delete saved.keys;

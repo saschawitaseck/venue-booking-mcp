@@ -206,6 +206,8 @@ export class Calendar {
     const v = this.offer(args.offer_id);
     this.assertOpen(v, args.slot_id);
     this.assertRoom();
+    // A refused call stores nothing: the key is written only once the hold exists,
+    // so a call that throws before that leaves no key, live or ended.
     if (key !== undefined && this.endedKeys() >= MAX_ENDED_KEYS)
       throw new DemoError("the demo is remembering as many idempotency_keys as it can; try again later");
     const now = this.now();
@@ -216,7 +218,7 @@ export class Calendar {
       created_ms: now,
       expires_ms: now + durationMs(HOLD_TTL),
     };
-    this.state.holds[hold.hold_id] = hold;
+    put(this.state.holds, hold.hold_id, hold);
     const answer: HeldAnswer = {
       hold_id: hold.hold_id,
       offer_id: hold.offer_id,
@@ -225,7 +227,7 @@ export class Calendar {
       expires_at: formatInstant(hold.expires_ms, v.tz),
     };
     if (key !== undefined)
-      this.state.keys[key] = { offer_id: hold.offer_id, slot_id: hold.slot_id, answer, created_ms: now };
+      put(this.state.keys, key, { offer_id: hold.offer_id, slot_id: hold.slot_id, answer, created_ms: now });
     return { ...answer };
   }
 
@@ -238,7 +240,7 @@ export class Calendar {
     if (!h) throw new DemoError(`unknown, expired or already used hold ${args.hold_id}`);
     delete this.state.holds[args.hold_id];
     this.endKey(args.hold_id, "cancelled");
-    this.state.cancelled[args.hold_id] = this.now();
+    put(this.state.cancelled, args.hold_id, this.now());
     return { hold_id: args.hold_id, status: "cancelled", cancelled_at: new Date(this.now()).toISOString() };
   }
 
@@ -258,7 +260,7 @@ export class Calendar {
       restated_ms: null,
       lapses_ms: now + durationMs(REQUEST_TTL),
     };
-    this.state.requests[req.booking_id] = req;
+    put(this.state.requests, req.booking_id, req);
     return this.record(req);
   }
 
@@ -293,7 +295,7 @@ export class Calendar {
       requested_ms: now,
       lapses_ms: now + durationMs(REQUEST_TTL),
     };
-    this.state.tours[t.tour_request_id] = t;
+    put(this.state.tours, t.tour_request_id, t);
     return {
       tour_request_id: t.tour_request_id,
       venue_id: v.venue_id,
@@ -441,7 +443,12 @@ export class Calendar {
     if (n >= MAX_OPEN_ITEMS) throw new DemoError("the demo calendar is full; try again in 15 minutes");
   }
 
-  /** Kept keys whose hold is gone. Only these are bounded; a late retry of any of them is refused. */
+  /**
+   * Kept keys whose hold is gone. Only these are bounded; a late retry of any of them is refused.
+   * A hold past its expires_ms never counts as live here: every call runs expire() first, which
+   * removes it, so its key counts as ended. Ended keys are never evicted early; they leave only
+   * when KEY_TTL has passed.
+   */
   private endedKeys(): number {
     let n = 0;
     for (const kept of Object.values(this.state.keys)) if (!own(this.state.holds, kept.answer.hold_id)) n++;
@@ -472,6 +479,16 @@ export class Calendar {
  */
 function own<T>(record: Record<string, T>, id: string): T | undefined {
   return Object.hasOwn(record, id) ? record[id] : undefined;
+}
+
+/**
+ * Store a value under an id that may come from a caller. A plain assignment of
+ * "__proto__" would replace the record's prototype instead of storing an entry;
+ * a defined property is an ordinary own entry, and JSON.stringify, JSON.parse and
+ * structured clone (the Durable Object's storage) all keep it as one.
+ */
+function put<T>(record: Record<string, T>, id: string, value: T): void {
+  Object.defineProperty(record, id, { value, writable: true, enumerable: true, configurable: true });
 }
 
 function isDate(d: string): boolean {

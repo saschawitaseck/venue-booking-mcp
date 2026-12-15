@@ -4,7 +4,7 @@ import { McpServer, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { type Calendar, DemoError } from "./store";
 
-export const VERSION = "0.2.3";
+export const VERSION = "0.3.0";
 
 // Anthropic's connector checklist asks for readOnlyHint: true on reads and
 // destructiveHint: true on any tool that modifies data, so clients can ask the

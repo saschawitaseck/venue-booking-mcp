@@ -34,6 +34,7 @@ Use the hosted demo URL, or your own deployment's URL, including the `/mcp` path
 
 - **Claude**: Customize > Connectors, "+ Add", "Add custom connector", paste the URL. See [Anthropic's guide](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp).
 - **ChatGPT**: Plugins, the plus button, "Add custom MCP server", paste the URL. See [OpenAI's guide](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt).
+- **Gemini CLI**: `gemini extensions install https://github.com/saschawitaseck/venue-booking-mcp`
 - **Any MCP client**: point it at the URL over Streamable HTTP. The server answers both the 2026-07-28 protocol and 2025-era clients (stateless).
 
 Then ask something like "Which of the demo venues are free on a Saturday in February, and what would the Lyon one cost?"

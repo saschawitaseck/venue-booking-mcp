@@ -1,0 +1,12 @@
+{
+  "name": "venue-booking-demo",
+  "version": "0.3.0",
+  "description": "Search, hold and request dates at four made-up event venues on a hosted demo MCP server. Nothing is booked or charged.",
+  "mcpServers": {
+    "venue-booking": {
+      "type": "http",
+      "url": "https://venue-booking-mcp.sascha-ab7.workers.dev/mcp"
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}

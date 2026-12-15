@@ -120,6 +120,22 @@ describe("lifecycle over MCP", () => {
     });
     expect(closedDay.text).toContain("not open");
   });
+
+  it("answers not found for an id named like an Object.prototype member", async () => {
+    const { cal } = calendarAt(NOW);
+    const client = await clientFor(cal);
+    for (const id of ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf"]) {
+      for (const tool of ["cancel_date_hold", "request_booking"]) {
+        const r = await call(client, tool, { hold_id: id });
+        expect(r.isError, `${tool} ${id}`).toBe(true);
+        expect(r.text, `${tool} ${id}`).toBe(`unknown, expired or already used hold ${id}`);
+      }
+      const r = await call(client, "request_reschedule", { booking_id: id, slot_id: "2027-01-15" });
+      expect(r.isError, id).toBe(true);
+      expect(r.text, id).toBe(`unknown or lapsed booking request ${id}`);
+    }
+    expect(cal.state).toEqual({ holds: {}, requests: {}, tours: {}, cancelled: {}, keys: {} });
+  });
 });
 
 describe("retrying a hold over MCP", () => {

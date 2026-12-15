@@ -183,14 +183,14 @@ export class Calendar {
   createDateHold(args: { offer_id: string; slot_id: string; idempotency_key?: string }): HeldAnswer {
     this.expire();
     const key = args.idempotency_key;
-    const kept = key !== undefined && Object.hasOwn(this.state.keys, key) ? this.state.keys[key] : undefined;
+    const kept = key === undefined ? undefined : own(this.state.keys, key);
     if (kept) {
       if (kept.offer_id !== args.offer_id || kept.slot_id !== args.slot_id)
         throw new DemoError(
           `that idempotency_key already holds ${kept.slot_id} on ${kept.offer_id}; use a new key for another date`,
         );
       const id = kept.answer.hold_id;
-      if (!this.state.holds[id]) {
+      if (!own(this.state.holds, id)) {
         const lapsed = kept.created_ms + durationMs(HOLD_TTL) <= this.now();
         const why = kept.ended ?? (Object.hasOwn(this.state.cancelled, id) ? "cancelled" : lapsed ? "expired" : "used");
         const is = { cancelled: "is cancelled", used: "is already used", expired: "has expired" }[why];
@@ -226,10 +226,10 @@ export class Calendar {
 
   cancelDateHold(args: { hold_id: string }) {
     this.expire();
-    const when = this.state.cancelled[args.hold_id];
+    const when = own(this.state.cancelled, args.hold_id);
     if (when !== undefined)
       return { hold_id: args.hold_id, status: "cancelled", cancelled_at: new Date(when).toISOString() };
-    const h = this.state.holds[args.hold_id];
+    const h = own(this.state.holds, args.hold_id);
     if (!h) throw new DemoError(`unknown, expired or already used hold ${args.hold_id}`);
     delete this.state.holds[args.hold_id];
     this.endKey(args.hold_id, "cancelled");
@@ -239,7 +239,7 @@ export class Calendar {
 
   requestBooking(args: { hold_id: string }) {
     this.expire();
-    const h = this.state.holds[args.hold_id];
+    const h = own(this.state.holds, args.hold_id);
     if (!h) throw new DemoError(`unknown, expired or already used hold ${args.hold_id}`);
     delete this.state.holds[args.hold_id];
     this.endKey(args.hold_id, "used");
@@ -259,7 +259,7 @@ export class Calendar {
 
   requestReschedule(args: { booking_id: string; slot_id: string }) {
     this.expire();
-    const req = this.state.requests[args.booking_id];
+    const req = own(this.state.requests, args.booking_id);
     if (!req) throw new DemoError(`unknown or lapsed booking request ${args.booking_id}`);
     const v = this.offer(req.offer_id);
     if (args.slot_id === req.slot_id) throw new DemoError("that is already the requested date");
@@ -451,6 +451,15 @@ export class Calendar {
     for (const [k, kept] of Object.entries(this.state.keys))
       if (kept.created_ms + durationMs(KEY_TTL) <= now) delete this.state.keys[k];
   }
+}
+
+/**
+ * Look up an id in a stored record. Ids come from callers, so a plain index
+ * would find Object.prototype members: "__proto__" or "toString" must answer
+ * not found, like any other unknown id.
+ */
+function own<T>(record: Record<string, T>, id: string): T | undefined {
+  return Object.hasOwn(record, id) ? record[id] : undefined;
 }
 
 function isDate(d: string): boolean {

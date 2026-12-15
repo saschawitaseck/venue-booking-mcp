@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import pkg from "../package.json";
 import { calendarAt, call, clientFor } from "./helpers";
 
 const NOW = "2026-12-08T10:00:00+01:00";
@@ -35,6 +36,11 @@ describe("tool surface", () => {
       expect([...seen].length, mode).toBeGreaterThan(0);
       for (const v of seen) expect(v, mode).toMatch(era);
     }
+  });
+
+  it("reports the package version as its serverInfo version", async () => {
+    const client = await clientFor(calendarAt(NOW).cal);
+    expect(client.getServerVersion()?.version).toBe(pkg.version);
   });
 
   it("takes no personal data in any tool input", async () => {

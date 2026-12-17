@@ -6,7 +6,7 @@
 // rebound DNS name. On a public deployment the demo is meant to be reachable
 // from browser-based MCP clients too, so any well-formed http(s) Origin passes
 // and malformed or opaque ("null") ones are refused. Clients that send no
-// Origin (Claude, ChatGPT, CLIs) always pass.
+// Origin (server-side MCP clients, CLIs) always pass.
 import {
   hostHeaderValidationResponse,
   localhostAllowedHostnames,

@@ -6,7 +6,7 @@ import { type Calendar, DemoError } from "./store";
 
 export const VERSION = "0.3.0";
 
-// Anthropic's connector checklist asks for readOnlyHint: true on reads and
+// MCP clients can use readOnlyHint: true on reads and
 // destructiveHint: true on any tool that modifies data, so clients can ask the
 // user before every write. All five write tools carry it.
 const READ: ToolAnnotations = {

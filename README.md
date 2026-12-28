@@ -12,11 +12,24 @@ It shows the shape a booking server can take for any MCP client: read tools apar
 
 Needs Node.js 22.12 or later.
 
+From a clone:
+
 ```sh
 git clone https://github.com/saschawitaseck/venue-booking-mcp && cd venue-booking-mcp
 npm ci
 npx wrangler dev          # serves http://127.0.0.1:8787/mcp
 ```
+
+From the npm package, once it is published (the package ships the Worker source):
+
+```sh
+mkdir venue-demo && cd venue-demo && npm init -y
+npm install venue-booking-mcp
+cd node_modules/venue-booking-mcp
+npx wrangler dev          # serves http://127.0.0.1:8787/mcp
+```
+
+The server runs on Cloudflare Workers (or locally in `wrangler dev`), so it is a remote MCP server: clients connect to its URL over Streamable HTTP. It has no stdio mode.
 
 In a second terminal, list the tools and call one with the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) CLI:
 
@@ -144,9 +157,22 @@ npm run deploy            # wrangler deploy; prints https://venue-booking-mcp.<y
 
 `scripts/deploy.sh` does the same with the checks first and one live call after. The Durable Object is SQLite-backed, which Cloudflare's free plan supports.
 
+## MCP Registry
+
+[`server.json`](server.json) describes this server for the [official MCP Registry](https://registry.modelcontextprotocol.io), against the server.json schema of 2025-12-11:
+
+| Field        | Value                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `name`       | `io.github.saschawitaseck/venue-booking-mcp`                                           |
+| `version`    | `0.4.0`                                                                                |
+| `remotes`    | one `streamable-http` endpoint, `https://venue-booking-mcp.sascha-ab7.workers.dev/mcp` |
+| `repository` | `https://github.com/saschawitaseck/venue-booking-mcp`                                  |
+
+The registry name uses the GitHub namespace, so publishing it needs a GitHub login as `saschawitaseck` (`mcp-publisher login github`). The listing points at the hosted demo only; it has no package entry, because the npm package is Worker source to deploy, not a server that a client starts over stdio. `package.json` carries `"mcpName": "io.github.saschawitaseck/venue-booking-mcp"` all the same.
+
 ## Status
 
-Version 0.3.0, a reference demo. No real owner sits behind `pending_owner_approval`, there is no sign-in, and nothing is charged. Last test run, 17 Dec 2026: `npm test` gives 39 passed.
+Version 0.4.0, a reference demo. No real owner sits behind `pending_owner_approval`, there is no sign-in, and nothing is charged. Last test run, 17 Dec 2026: `npm test` gives 39 passed.
 
 ## What it is not
 

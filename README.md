@@ -8,6 +8,19 @@ It shows the shape a booking server can take for any MCP client: read tools apar
 - **Run it yourself:** Cloudflare Workers, or locally with `npx wrangler dev`
 - **Check it:** the lifecycle checks in [booked-services-kit](https://github.com/saschawitaseck/booked-services-kit) pass against it (41 of 41 on 17 Dec 2026, below)
 
+## Try the hosted demo in two minutes
+
+No install and no sign-in. This lists the fake venues on the hosted demo:
+
+```sh
+curl -s https://venue-booking-mcp.sascha-ab7.workers.dev/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_venues","arguments":{}}}'
+```
+
+The reply is an event stream. Inside it, `list_venues` returns the four sample venues. Opening [the demo page](https://venue-booking-mcp.sascha-ab7.workers.dev/) in a browser shows the same server as plain text and points at `/mcp`. I ran the curl call against the live demo on 29 Dec 2026.
+
 ## Run it in 60 seconds
 
 Needs Node.js 22.12 or later.

@@ -12,20 +12,20 @@ It shows the shape a booking server can take for any MCP client: read tools apar
 
 Needs Node.js 22.12 or later.
 
+From the [GitHub release](https://github.com/saschawitaseck/venue-booking-mcp/releases/tag/v0.4.0) (the package ships the Worker source; the release also includes `SHA256SUMS`):
+
+```sh
+mkdir venue-demo && cd venue-demo && npm init -y
+npm install https://github.com/saschawitaseck/venue-booking-mcp/releases/download/v0.4.0/venue-booking-mcp-0.4.0.tgz
+cd node_modules/venue-booking-mcp
+npx --yes wrangler@4.171.1 dev          # serves http://127.0.0.1:8787/mcp
+```
+
 From a clone:
 
 ```sh
 git clone https://github.com/saschawitaseck/venue-booking-mcp && cd venue-booking-mcp
 npm ci
-npx wrangler dev          # serves http://127.0.0.1:8787/mcp
-```
-
-From the npm package, once it is published (the package ships the Worker source):
-
-```sh
-mkdir venue-demo && cd venue-demo && npm init -y
-npm install venue-booking-mcp
-cd node_modules/venue-booking-mcp
 npx wrangler dev          # serves http://127.0.0.1:8787/mcp
 ```
 

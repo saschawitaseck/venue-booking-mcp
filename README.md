@@ -159,7 +159,7 @@ npm run deploy            # wrangler deploy; prints https://venue-booking-mcp.<y
 
 ## MCP Registry
 
-[`server.json`](server.json) describes this server for the [official MCP Registry](https://registry.modelcontextprotocol.io), against the server.json schema of 2025-12-11:
+This server is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.saschawitaseck%2Fvenue-booking-mcp/versions/0.4.0) as `io.github.saschawitaseck/venue-booking-mcp`, version 0.4.0 (published 29 Dec 2026). [`server.json`](server.json) is the description it was published with, against the server.json schema of 2025-12-11:
 
 | Field        | Value                                                                                  |
 | ------------ | -------------------------------------------------------------------------------------- |

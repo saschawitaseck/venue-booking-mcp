@@ -8,10 +8,12 @@ Bug reports, test cases, and pull requests are welcome.
 2. Add or update tests for behavior changes.
 3. Run the local check suite and confirm it passes:
 
-
+```sh
+npm ci && npm run typecheck && npm run lint && npm test
+```
 
 4. Do not include secrets, credentials, or real customer data in fixtures or tests.
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the repository's Apache-2.0 license (see ).
+By contributing, you agree that your contributions are licensed under the repository's Apache-2.0 license (see `LICENSE`).

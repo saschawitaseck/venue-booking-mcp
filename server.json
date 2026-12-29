@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.saschawitaseck/venue-booking-mcp",
   "title": "Venue Booking Demo",
-  "description": "Reference remote MCP server for booking event venues, with four fake venues and a hosted demo.",
+  "description": "Demo remote MCP server for booking event venues, with sample data for four fake venues.",
   "version": "0.4.0",
   "websiteUrl": "https://github.com/saschawitaseck/venue-booking-mcp#readme",
   "repository": {

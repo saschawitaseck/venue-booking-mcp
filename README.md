@@ -168,7 +168,7 @@ npm run deploy            # wrangler deploy; prints https://venue-booking-mcp.<y
 | `remotes`    | one `streamable-http` endpoint, `https://venue-booking-mcp.sascha-ab7.workers.dev/mcp` |
 | `repository` | `https://github.com/saschawitaseck/venue-booking-mcp`                                  |
 
-The registry name uses the GitHub namespace, so publishing it needs a GitHub login as `saschawitaseck` (`mcp-publisher login github`). The listing points at the hosted demo only; it has no package entry, because the npm package is Worker source to deploy, not a server that a client starts over stdio. `package.json` carries `"mcpName": "io.github.saschawitaseck/venue-booking-mcp"` all the same.
+The registry name uses the GitHub namespace, so publishing it needs a GitHub login as `saschawitaseck` (`mcp-publisher login github`), or a manual run of the [MCP Registry workflow](.github/workflows/publish-mcp.yml) on `main`, which authenticates through GitHub Actions OpenID Connect. The listing points at the hosted demo only; it has no package entry, because the npm package is Worker source to deploy, not a server that a client starts over stdio. `package.json` carries `"mcpName": "io.github.saschawitaseck/venue-booking-mcp"` all the same.
 
 ## Status
 

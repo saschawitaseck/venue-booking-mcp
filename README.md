@@ -19,7 +19,7 @@ curl -s https://venue-booking-mcp.sascha-ab7.workers.dev/mcp \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_venues","arguments":{}}}'
 ```
 
-The reply is an event stream. Inside it, `list_venues` returns the four sample venues. Opening [the demo page](https://venue-booking-mcp.sascha-ab7.workers.dev/) in a browser shows the same server as plain text and points at `/mcp`. I ran the curl call against the live demo on 29 Dec 2026.
+The reply is an event stream. Inside it, `list_venues` returns the four sample venues. Opening [the home page](https://venue-booking-mcp.sascha-ab7.workers.dev/) in a browser shows the same curl call and points at `/mcp`, and the [demo page](https://venue-booking-mcp.sascha-ab7.workers.dev/demo) calls the tools from the browser. I ran the curl call against the live demo on 29 Dec 2026.
 
 ## Run it in 60 seconds
 

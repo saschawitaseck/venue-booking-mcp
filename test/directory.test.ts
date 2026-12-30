@@ -56,6 +56,7 @@ describe("public pages", () => {
 
   it("gives a screenshot flow and support contacts", () => {
     expect(homePage(urls)).toContain("/mcp/v1");
+    expect(homePage(urls)).toContain('"name":"list_venues"');
     expect(demoPage(urls)).toContain("List venues");
     expect(demoPage(urls)).toContain("Search open dates");
     expect(supportPage(urls)).toContain("support@meetcarver.com");

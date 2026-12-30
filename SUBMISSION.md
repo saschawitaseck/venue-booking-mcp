@@ -14,7 +14,7 @@ Checked against the live docs and this repository on 30 Dec 2026. An earlier Goo
 - Tool results include JSON text as well as `structuredContent`.
 - No sign-in. Google authorization for this demo is **No**. OAuth is out of scope until a real owner server exists.
 - `/mcp/v1` is served next to `/mcp`.
-- `/.well-known/google-connected-apps` and `/.well-known/openai-apps-challenge` are implemented. The live worker still returns 404 for those paths until this branch is deployed.
+- `/.well-known/google-connected-apps` and `/.well-known/openai-apps-challenge` are deployed. The Google route returns an empty token list, and the OpenAI route returns 404, until the console challenge tokens are configured.
 - `https://meetcarver.com/terms` and `https://meetcarver.com/privacy` now return HTTP 200. Confirm they are the right listing URLs; do not edit meetcarver.com from this work.
 
 ## Before either console

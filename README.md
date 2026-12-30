@@ -25,7 +25,7 @@ The reply is an event stream. Inside it, `list_venues` returns the four sample v
 
 Needs Node.js 22.12 or later.
 
-From the [GitHub release](https://github.com/saschawitaseck/venue-booking-mcp/releases/tag/v0.4.0) (the package ships the Worker source; the release also includes `SHA256SUMS`):
+The latest release is version 0.4.0. To run the current version 0.5.0, install from a clone as shown below. From the [GitHub release](https://github.com/saschawitaseck/venue-booking-mcp/releases/tag/v0.4.0) (the package ships the Worker source; the release also includes `SHA256SUMS`):
 
 ```sh
 mkdir venue-demo && cd venue-demo && npm init -y
@@ -196,7 +196,7 @@ npm run deploy            # wrangler deploy; prints https://venue-booking-mcp.<y
 
 ## MCP Registry
 
-This server is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.saschawitaseck%2Fvenue-booking-mcp/versions/0.4.0) as `io.github.saschawitaseck/venue-booking-mcp`, version 0.4.0 (published 29 Dec 2026). [`server.json`](server.json) is the description it was published with, against the server.json schema of 2025-12-11:
+This server is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.saschawitaseck%2Fvenue-booking-mcp/versions/0.4.0) as `io.github.saschawitaseck/venue-booking-mcp`, version 0.4.0 (published 29 Dec 2026). [`server.json`](server.json) now describes version 0.5.0, which has not been published to the registry yet. The registry table below shows the published entry.
 
 | Field        | Value                                                                                  |
 | ------------ | -------------------------------------------------------------------------------------- |
@@ -231,7 +231,7 @@ CI runs the same on every push: pre-commit (Biome, gitleaks, file checks), typec
 
 ## About
 
-Made by Sascha Witaseck, who is building [Carver](https://meetcarver.com) for local business owners, starting with wedding venues. Questions and pull requests welcome.
+Made by Sascha Witaseck, who is building [Carver](https://meetcarver.com), the all-in-one platform local businesses run on. Questions and pull requests welcome.
 
 ## License
 

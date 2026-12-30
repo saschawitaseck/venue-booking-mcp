@@ -140,9 +140,9 @@ export function privacyPage(urls: ListingUrls): string {
      <h2>How long it is kept</h2>
      <p>Holds, booking requests and tour requests lapse after 15 minutes. Cancelled-hold markers last one hold lifetime. Idempotency keys are remembered for 24 hours so a retry can be recognised. Cloudflare may keep operational logs according to its own retention.</p>
      <h2>Your controls</h2>
-     <p>Do not send personal details in a prompt if you do not want the assistant to pass tool arguments here. You can stop using the plugin or connected app at any time. Ask <a href="mailto:hello@meetcarver.com">hello@meetcarver.com</a> about access or deletion of correspondence you send us. Demo calendar records expire on their own.</p>
+     <p>Do not send personal details in a prompt if you do not want the assistant to pass tool arguments here. You can stop using the plugin or connected app at any time. Ask <a href="mailto:sascha@meetcarver.com">sascha@meetcarver.com</a> about access or deletion of correspondence you send us. Demo calendar records expire on their own.</p>
      <h2>Contact</h2>
-     <p>Questions: <a href="${urls.support}">${urls.support}</a> or <a href="mailto:hello@meetcarver.com">hello@meetcarver.com</a>.</p>`,
+     <p>Questions: <a href="${urls.support}">${urls.support}</a> or <a href="mailto:sascha@meetcarver.com">sascha@meetcarver.com</a>.</p>`,
   );
 }
 
@@ -152,7 +152,7 @@ export function supportPage(urls: ListingUrls): string {
     urls,
     `<p>Help with the Carver sample-venue tools in ChatGPT, Gemini or another MCP client.</p>
      <div class="card">
-       <p>Email <a href="mailto:support@meetcarver.com">support@meetcarver.com</a> or <a href="mailto:hello@meetcarver.com">hello@meetcarver.com</a>.</p>
+       <p>Email <a href="mailto:support@meetcarver.com">support@meetcarver.com</a> or <a href="mailto:sascha@meetcarver.com">sascha@meetcarver.com</a>.</p>
        <p>Product site: <a href="${urls.website}">${urls.website}</a></p>
        <p>Source and issues: <a href="https://github.com/saschawitaseck/venue-booking-mcp/issues">github.com/saschawitaseck/venue-booking-mcp/issues</a></p>
      </div>

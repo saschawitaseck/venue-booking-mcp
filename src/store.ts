@@ -279,6 +279,13 @@ export class Calendar {
     return this.record(req);
   }
 
+  getBookingRequest(args: { booking_id: string }) {
+    this.expire();
+    const req = own(this.state.requests, args.booking_id);
+    if (!req) throw new DemoError(`unknown or lapsed booking request ${args.booking_id}`);
+    return this.record(req);
+  }
+
   requestTour(args: { venue_id: string; tour_slot_id: string; party_size?: number }) {
     this.expire();
     const v = this.venue(args.venue_id);

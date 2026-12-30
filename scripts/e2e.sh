@@ -28,12 +28,22 @@ npx -y "$INSPECTOR" --cli "$URL" --transport http --method tools/list >"${STATE}
 node -e '
 const t = require(process.argv[1]).tools;
 for (const x of t) console.log(`  ${x.name.padEnd(20)} readOnly=${x.annotations.readOnlyHint} destructive=${x.annotations.destructiveHint} idempotent=${x.annotations.idempotentHint}`);
-if (t.length !== 9) process.exit(1);' "${STATE}/tools.json"
+if (t.length !== 11) process.exit(1);' "${STATE}/tools.json"
 
 echo "== MCP Inspector CLI: tools/call get_quote_range"
 npx -y "$INSPECTOR" --cli "$URL" --transport http --method tools/call \
   --tool-name get_quote_range --tool-arg venue_id=ancienne-imprimerie-lyon >"${STATE}/quote.json"
 node -e 'const r = require(process.argv[1]).structuredContent; console.log(`  ${r.venue_id}: ${r.currency} ${r.range.min}-${r.range.max}`)' "${STATE}/quote.json"
+
+echo "== Directory routes"
+code="$(curl -s -o "${STATE}/gca.json" -w '%{http_code}' "http://127.0.0.1:${PORT}/.well-known/google-connected-apps")"
+echo "  google-connected-apps: HTTP ${code}"
+[ "$code" = "200" ] || exit 1
+node -e 'const j=require(process.argv[1]); if(!Array.isArray(j.verification_tokens)) process.exit(1)' "${STATE}/gca.json"
+curl -sf "http://127.0.0.1:${PORT}/privacy" | grep -q "What this server collects"
+curl -sf "http://127.0.0.1:${PORT}/demo" | grep -q "List venues"
+npx -y "$INSPECTOR" --cli "http://127.0.0.1:${PORT}/mcp/v1" --transport http --method tools/list >"${STATE}/tools-v1.json"
+node -e 'if (require(process.argv[1]).tools.length !== 11) process.exit(1)' "${STATE}/tools-v1.json"
 
 echo "== DNS rebinding guard"
 code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL" -H 'Origin: https://attacker.example' \

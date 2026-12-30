@@ -1,19 +1,30 @@
 import { describe, expect, it } from "vitest";
+import fixtures from "../fixtures/venues.json";
 import pkg from "../package.json";
 import { calendarAt, call, clientFor } from "./helpers";
 
 const NOW = "2026-12-08T10:00:00+01:00";
-const READS = ["list_venues", "search_open_dates", "get_quote_range", "list_tours"];
+const READS = [
+  "list_venues",
+  "search_open_dates",
+  "get_quote_range",
+  "list_tours",
+  "get_booking_request",
+  "show_venues",
+];
 const WRITES = ["create_date_hold", "cancel_date_hold", "request_booking", "request_reschedule", "request_tour"];
 
 describe("tool surface", () => {
-  it("lists four read tools and five write tools, each titled and annotated", async () => {
+  it("lists six read tools and five write tools, each titled and annotated", async () => {
     const client = await clientFor(calendarAt(NOW).cal);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...READS, ...WRITES].sort());
     for (const t of tools) {
       expect(t.title, t.name).toBeTruthy();
-      expect(t.description?.length, t.name).toBeLessThanOrEqual(160);
+      expect(t.description?.length, t.name).toBeLessThanOrEqual(280);
+      expect(t.annotations?.readOnlyHint, t.name).toEqual(expect.any(Boolean));
+      expect(t.annotations?.destructiveHint, t.name).toEqual(expect.any(Boolean));
+      expect(t.annotations?.openWorldHint, t.name).toEqual(expect.any(Boolean));
       const a = t.annotations ?? {};
       if (READS.includes(t.name)) {
         expect(a, t.name).toMatchObject({ readOnlyHint: true, destructiveHint: false, idempotentHint: true });
@@ -32,7 +43,7 @@ describe("tool surface", () => {
       const seen = new Set<string>();
       const client = await clientFor(calendarAt(NOW).cal, mode, seen);
       const { tools } = await client.listTools();
-      expect(tools).toHaveLength(9);
+      expect(tools).toHaveLength(11);
       expect([...seen].length, mode).toBeGreaterThan(0);
       for (const v of seen) expect(v, mode).toMatch(era);
     }
@@ -41,6 +52,39 @@ describe("tool surface", () => {
   it("reports the package version as its serverInfo version", async () => {
     const client = await clientFor(calendarAt(NOW).cal);
     expect(client.getServerVersion()?.version).toBe(pkg.version);
+  });
+
+  it("lists only the four fixture cities", async () => {
+    const client = await clientFor(calendarAt(NOW).cal);
+    const listed = (await call(client, "list_venues")).data.venues.map((v: { city: string }) => v.city);
+    expect(listed).toEqual(fixtures.venues.map((v) => v.city));
+  });
+
+  it("serves the venue card resource for hosts that render MCP Apps", async () => {
+    const client = await clientFor(calendarAt(NOW).cal);
+    const { resources } = await client.listResources();
+    expect(resources.map((r) => r.uri)).toContain("ui://carver/venues.html");
+    const read = await client.readResource({ uri: "ui://carver/venues.html" });
+    expect(read.contents[0]?.mimeType).toBe("text/html;profile=mcp-app");
+    const shown = await call(client, "show_venues", {});
+    expect(shown.isError).toBe(false);
+    expect(shown.data.venues).toHaveLength(4);
+    const { tools } = await client.listTools();
+    const render = tools.find((t) => t.name === "show_venues");
+    expect(render?._meta).toMatchObject({ ui: { resourceUri: "ui://carver/venues.html" } });
+  });
+
+  it("returns a pending booking request by id", async () => {
+    const { cal } = calendarAt(NOW);
+    const client = await clientFor(cal);
+    const slot = (await call(client, "search_open_dates", { venue_id: "lantern-hall-austin", limit: 1 })).data.offers[0]
+      .slots[0];
+    const hold = await call(client, "create_date_hold", { offer_id: "lantern-hall-evening", slot_id: slot.slot_id });
+    const rec = (await call(client, "request_booking", { hold_id: hold.data.hold_id })).data;
+    const again = await call(client, "get_booking_request", { booking_id: rec.booking_id });
+    expect(again.isError).toBe(false);
+    expect(again.data.booking_id).toBe(rec.booking_id);
+    expect(again.data.status).toBe("pending_owner_approval");
   });
 
   it("takes no personal data in any tool input", async () => {

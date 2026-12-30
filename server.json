@@ -3,7 +3,7 @@
   "name": "io.github.saschawitaseck/venue-booking-mcp",
   "title": "Venue Booking Demo",
   "description": "Demo remote MCP server for booking event venues, with sample data for four fake venues.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "websiteUrl": "https://github.com/saschawitaseck/venue-booking-mcp#readme",
   "repository": {
     "url": "https://github.com/saschawitaseck/venue-booking-mcp",

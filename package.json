@@ -1,6 +1,6 @@
 {
   "name": "venue-booking-mcp",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Reference remote MCP server for booking event venues, with fake venues and a hosted demo on Cloudflare Workers",
   "keywords": [
     "mcp",
@@ -35,6 +35,9 @@
     "server.json",
     "gemini-extension.json",
     "GEMINI.md",
+    "chatgpt",
+    "google",
+    "SUBMISSION.md",
     "LICENSE",
     "NOTICE"
   ],
@@ -47,6 +50,7 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "e2e": "bash scripts/e2e.sh",
+    "pack:chatgpt": "bash scripts/pack-chatgpt.sh",
     "ci": "npm run typecheck && npm run lint && npm test && npm run e2e"
   },
   "engines": {

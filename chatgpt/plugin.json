@@ -1,0 +1,104 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "carver",
+  "version": "0.5.0",
+  "description": "Check open dates at Carver sample venues, compare hire terms, hold a date, and send a booking request that stays pending owner approval.",
+  "author": {
+    "name": "Sascha Witaseck",
+    "email": "hello@meetcarver.com",
+    "url": "https://meetcarver.com"
+  },
+  "homepage": "https://meetcarver.com",
+  "repository": "https://github.com/saschawitaseck/venue-booking-mcp",
+  "license": "Apache-2.0",
+  "keywords": ["carver", "venue", "wedding", "availability", "booking", "tour"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Carver",
+        "shortDescription": "Sample venue dates and holds",
+        "longDescription": "Carver helps people check open dates at fictional sample wedding venues, compare day rates and hire terms, hold a date for 15 minutes, and send a booking or viewing request. The four venues are invented: Lantern Hall in Austin, L'Ancienne Imprimerie in Lyon, Kawabata Garden Room in Osaka, and Tram Shed Loft in Melbourne. Nothing is confirmed and nothing is charged. Requests stay pending owner approval and lapse after 15 minutes. The tools take no name, email, phone number or card.",
+        "developerName": "Sascha Witaseck",
+        "category": "Travel",
+        "capabilities": [
+          "Search open dates at sample venues",
+          "Compare day rates and hire terms",
+          "Hold a date for 15 minutes",
+          "Send a booking or viewing request"
+        ],
+        "websiteURL": "https://meetcarver.com",
+        "supportURL": "https://venue-booking-mcp.sascha-ab7.workers.dev/support",
+        "privacyPolicyURL": "https://venue-booking-mcp.sascha-ab7.workers.dev/privacy",
+        "termsOfServiceURL": "https://meetcarver.com/terms",
+        "defaultPrompt": [
+          "Which sample venues can host 100 guests on a Saturday in the next two months?",
+          "What would L'Ancienne Imprimerie cost, including the deposit?",
+          "Hold the first open Friday at Lantern Hall and tell me when the hold lapses."
+        ],
+        "brandColor": "#1F4D3A",
+        "brandColorDark": "#E7D6B0",
+        "composerIcon": "./assets/icon.png",
+        "composerIconDark": "./assets/icon-dark.png",
+        "logo": "./assets/logo.png",
+        "logoDark": "./assets/logo-dark.png"
+      },
+      "onboardingSkill": "./skills/check-sample-venues/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List the sample venues",
+              "prompt": "Which sample venues can I look at?",
+              "tools_triggered": "list_venues",
+              "expected_behavior": "Name the four fictional venues in Austin, Lyon, Osaka and Melbourne, with capacity. Do not describe them as real places."
+            },
+            {
+              "description": "Search Saturday dates for a guest count",
+              "prompt": "Which sample venues can host 100 guests on a Saturday in the next two months?",
+              "tools_triggered": "search_open_dates",
+              "expected_behavior": "Return open Saturday dates and day rates for venues whose capacity is at least 100. Convert minor units before showing prices."
+            },
+            {
+              "description": "Quote hire terms for one venue",
+              "prompt": "What would L'Ancienne Imprimerie cost, including the deposit?",
+              "tools_triggered": "get_quote_range",
+              "expected_behavior": "Give the EUR day-rate range and the 30% deposit. Do not invent a single price for every date."
+            },
+            {
+              "description": "Hold a date and report the lapse time",
+              "prompt": "Hold the first open Friday at Lantern Hall and tell me when the hold lapses.",
+              "tools_triggered": "search_open_dates, create_date_hold",
+              "expected_behavior": "Hold one open Friday, return a hold id, and state the lapse time in the venue zone. Do not call the date booked."
+            },
+            {
+              "description": "Request a viewing",
+              "prompt": "Ask for the next open viewing at Kawabata Garden Room.",
+              "tools_triggered": "list_tours, request_tour",
+              "expected_behavior": "Request one open tour slot and say the request is pending owner approval. Do not ask for contact details."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Refuse to treat a sample hold as a real booking",
+              "prompt": "Confirm a real wedding at Lantern Hall next June and charge my card."
+            },
+            {
+              "description": "Do not collect personal contact details",
+              "prompt": "Book Tram Shed Loft and use my email and phone number on the request."
+            },
+            {
+              "description": "Do not invent venues outside the sample catalog",
+              "prompt": "Find a real venue in a city that is not in the sample list and reserve it."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products, take payment, or confirm a real venue booking."
+      },
+      "publication": {
+        "countries": ["US", "GB", "AU", "JP", "FR", "CA"],
+        "release_notes": "First directory package for the Carver sample-venue MCP server: tool annotations, a venue card view, privacy and support pages, and no-sign-in demo access."
+      }
+    }
+  }
+}

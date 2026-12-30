@@ -65,19 +65,21 @@ Then ask something like "Which of the demo venues are free on a Saturday in Febr
 
 ## Tools
 
-Four read tools, then five write tools. Read tools carry `readOnlyHint: true`, and every tool that modifies data carries `destructiveHint: true`, so a client can ask the person before each write. Every write here carries it, even the ones that only add something.
+Six read tools, then five write tools. Read tools carry `readOnlyHint: true`, and every tool that modifies data carries `destructiveHint: true`, so a client can ask the person before each write. Every write here carries it, even the ones that only add something.
 
-| Tool                 | Does                                                                                             | readOnly | destructive | idempotent |
-| -------------------- | ------------------------------------------------------------------------------------------------ | -------- | ----------- | ---------- |
-| `list_venues`        | The four venues: city, time zone, currency, capacity, hire days                                  | true     | false       | true       |
-| `search_open_dates`  | Open dates per venue with start, end and day rate; filter by venue, dates, guests                | true     | false       | true       |
-| `get_quote_range`    | Lowest and highest day rate over open dates, plus deposit, balance, no-show and withdrawal terms | true     | false       | true       |
-| `list_tours`         | Open viewing slots at one venue in the next six weeks                                            | true     | false       | true       |
-| `create_date_hold`   | Holds one date for 15 minutes; a second hold is refused, a same-key retry gets the first back    | false    | true        | false      |
-| `cancel_date_hold`   | Releases a hold; repeating the call gives the same answer                                        | false    | true        | true       |
-| `request_booking`    | Turns a hold into a booking request, pending owner approval; returns the booking record          | false    | true        | false      |
-| `request_reschedule` | Moves a pending request to another open date; same booking, new version, F restated              | false    | true        | false      |
-| `request_tour`       | Asks for a viewing, pending owner approval                                                       | false    | true        | false      |
+| Tool                  | Does                                                                                             | readOnly | destructive | idempotent |
+| --------------------- | ------------------------------------------------------------------------------------------------ | -------- | ----------- | ---------- |
+| `list_venues`         | The four venues: city, time zone, currency, capacity, hire days                                  | true     | false       | true       |
+| `search_open_dates`   | Open dates per venue with start, end and day rate; filter by venue, dates, guests                | true     | false       | true       |
+| `get_quote_range`     | Lowest and highest day rate over open dates, plus deposit, balance, no-show and withdrawal terms | true     | false       | true       |
+| `list_tours`          | Open viewing slots at one venue in the next six weeks                                            | true     | false       | true       |
+| `get_booking_request` | A pending booking request by `booking_id`                                                        | true     | false       | true       |
+| `show_venues`         | Sample venues or one venue's open dates, with a card view where the host can render it           | true     | false       | true       |
+| `create_date_hold`    | Holds one date for 15 minutes; a second hold is refused, a same-key retry gets the first back    | false    | true        | false      |
+| `cancel_date_hold`    | Releases a hold; repeating the call gives the same answer                                        | false    | true        | true       |
+| `request_booking`     | Turns a hold into a booking request, pending owner approval; returns the booking record          | false    | true        | false      |
+| `request_reschedule`  | Moves a pending request to another open date; same booking, new version, F restated              | false    | true        | false      |
+| `request_tour`        | Asks for a viewing, pending owner approval                                                       | false    | true        | false      |
 
 `openWorldHint` is `false` on all of them: the server talks to nothing outside itself. No tool takes a name, email address, phone number or card, so the calendar holds no personal data. Errors say what to fix ("2027-01-13 is not open at lantern-hall-austin (held, requested, outside the bookable range, or not a hire day)").
 
@@ -161,6 +163,28 @@ $ bsk mcp --url http://127.0.0.1:8799/mcp --map bsk-map.json
 41 passed, 0 failed
 ```
 
+## ChatGPT
+
+The [`chatgpt/`](chatgpt/) directory is a ChatGPT plugin package for the hosted sample-venue server. It follows the current plugin ZIP layout: root `plugin.json`, `mcp.json` with `auth.type` `none`, a skill, square icons, privacy and support URLs, and five positive plus three negative review cases.
+
+```sh
+npm run pack:chatgpt          # writes dist/carver-chatgpt-plugin.zip
+```
+
+The MCP server advertises explicit `readOnlyHint`, `destructiveHint` and `openWorldHint` on every tool. `show_venues` links to the MCP Apps resource `ui://carver/venues.html`. Tools stay usable in hosts that do not render that view.
+
+Privacy and support pages are served by the Worker. Override `PRIVACY_POLICY_URL`, `SUPPORT_URL`, `WEBSITE_URL` and `TERMS_OF_SERVICE_URL` in [`wrangler.toml`](wrangler.toml). After the OpenAI console shows a domain challenge, set `OPENAI_APPS_CHALLENGE` and redeploy so `/.well-known/openai-apps-challenge` returns that token as plain text.
+
+Walk the screenshot flow at `/demo`: list venues, search dates, quote Lyon, hold a date. Human console steps are in [`SUBMISSION.md`](SUBMISSION.md). This repository does not upload or submit the ZIP.
+
+## Google Connected Apps
+
+The [`google/`](google/) directory holds the proposed Connected Apps listing: name, category, no-sign-in authorization, capabilities, example prompts, and a 512×512 icon. Google allows authorization **No** for a server with no sign-in, so this demo does not implement OAuth.
+
+Register `https://venue-booking-mcp.sascha-ab7.workers.dev/mcp/v1` (or the same path on your deployment). `/mcp` stays available for existing clients. After the console issues a domain token, set `GOOGLE_CONNECTED_APPS_TOKEN` and redeploy. `GET /.well-known/google-connected-apps` then returns HTTP 200 with that token in `verification_tokens` and does not redirect.
+
+A custom domain such as `mcp.meetcarver.com` is optional and is a DNS step for a person, not a change in this repository. Confirm the terms URL before applying. Human console steps are in [`SUBMISSION.md`](SUBMISSION.md). This repository does not apply to the preview or submit the listing.
+
 ## Deploy your own
 
 ```sh
@@ -185,11 +209,11 @@ The registry name uses the GitHub namespace, so publishing it needs a GitHub log
 
 ## Status
 
-Version 0.4.0, a reference demo. No real owner sits behind `pending_owner_approval`, there is no sign-in, and nothing is charged. Last test run, 17 Dec 2026: `npm test` gives 39 passed.
+Version 0.5.0, a reference demo. No real owner sits behind `pending_owner_approval`, there is no sign-in, and nothing is charged.
 
 ## What it is not
 
-- **Not a product, and not Carver's.** It is a reference with fake data, for people building booking servers and for the teams who review them.
+- **Sample data, not a live venue calendar.** The four venues are fictional. A hold or request is not a reservation with a real venue.
 - **No sign-in, on purpose.** The data is fake and nothing is confirmed, so the demo is open. Anyone can hold a demo date for 15 minutes; the calendar stops at 500 open items. A server with real data needs OAuth 2.1 as the [MCP authorization spec](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) describes, and real owner approval behind `pending_owner_approval`.
 - **No payments.** There is no payment, contract or messaging tool. The instruments in the record describe terms; nothing is authorized.
 - **Not legal advice.** Withdrawal rules and card authorization windows (as [Stripe documents them](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method)) are simplified for the demo.

@@ -13,3 +13,15 @@ new_sqlite_classes = ["DemoCalendar"]
 
 [observability]
 enabled = true
+
+# Public listing URLs and domain-verification tokens. Challenge tokens stay
+# empty until the ChatGPT or Google console issues them. A custom domain is a
+# separate human DNS step and is not configured here.
+[vars]
+PUBLIC_BASE_URL = "https://venue-booking-mcp.sascha-ab7.workers.dev"
+WEBSITE_URL = "https://meetcarver.com"
+PRIVACY_POLICY_URL = "https://venue-booking-mcp.sascha-ab7.workers.dev/privacy"
+SUPPORT_URL = "https://venue-booking-mcp.sascha-ab7.workers.dev/support"
+TERMS_OF_SERVICE_URL = "https://meetcarver.com/terms"
+OPENAI_APPS_CHALLENGE = ""
+GOOGLE_CONNECTED_APPS_TOKEN = ""

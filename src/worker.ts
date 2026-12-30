@@ -4,11 +4,13 @@
 // is confirmed.
 import { DurableObject } from "cloudflare:workers";
 import { createMcpHandler } from "@modelcontextprotocol/server";
+import { type DirectoryEnv, googleVerificationTokens, listingUrls, openaiChallenge } from "./directory";
 import { guard } from "./guard";
-import { buildServer, VERSION } from "./server";
+import { demoPage, homePage, htmlResponse, privacyPage, supportPage } from "./pages";
+import { buildServer } from "./server";
 import { Calendar, emptyState, type State } from "./store";
 
-export interface Env {
+export interface Env extends DirectoryEnv {
   CALENDAR: DurableObjectNamespace<DemoCalendar>;
 }
 
@@ -19,14 +21,7 @@ const CORS = {
   "Access-Control-Expose-Headers": "Mcp-Session-Id, Mcp-Protocol-Version",
 };
 
-const HOME = `venue-booking-mcp ${VERSION}
-
-A reference MCP server for booking event venues. Fake venues, fake dates.
-Nothing here is real, nothing is confirmed, nothing is charged.
-
-MCP endpoint (Streamable HTTP): /mcp
-Source and docs: https://github.com/saschawitaseck/venue-booking-mcp
-`;
+const MCP_PATHS = new Set(["/mcp", "/mcp/v1"]);
 
 export class DemoCalendar extends DurableObject<Env> {
   private calendar!: Calendar;
@@ -56,18 +51,58 @@ function withCors(res: Response): Response {
   return out;
 }
 
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+async function mcpRequest(request: Request, pathname: string): Promise<Request> {
+  if (pathname === "/mcp") return request;
+  const url = new URL(request.url);
+  url.pathname = "/mcp";
+  return new Request(url, request);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-    if (url.pathname === "/mcp") {
+
+    if (url.pathname === "/.well-known/google-connected-apps") {
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return new Response("Method not allowed\n", { status: 405 });
+      return json({ verification_tokens: googleVerificationTokens(env) });
+    }
+
+    if (url.pathname === "/.well-known/openai-apps-challenge") {
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return new Response("Method not allowed\n", { status: 405 });
+      const token = openaiChallenge(env);
+      if (!token) return new Response("Challenge token is not configured.\n", { status: 404 });
+      return new Response(token, {
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+
+    if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 });
+
+    if (MCP_PATHS.has(url.pathname)) {
       const rejected = guard(request);
       if (rejected) return withCors(rejected);
       const stub = env.CALENDAR.get(env.CALENDAR.idFromName("demo"));
-      return withCors(await stub.fetch(request));
+      return withCors(await stub.fetch(await mcpRequest(request, url.pathname)));
     }
-    if (url.pathname === "/" && request.method === "GET")
-      return new Response(HOME, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
-    return new Response("Not found. The MCP endpoint is /mcp.\n", { status: 404 });
+
+    if (request.method === "GET") {
+      const urls = listingUrls(env, request.url);
+      if (url.pathname === "/") return htmlResponse(homePage(urls));
+      if (url.pathname === "/demo") return htmlResponse(demoPage(urls));
+      if (url.pathname === "/privacy") return htmlResponse(privacyPage(urls));
+      if (url.pathname === "/support") return htmlResponse(supportPage(urls));
+    }
+
+    return new Response("Not found. The MCP endpoints are /mcp and /mcp/v1.\n", { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

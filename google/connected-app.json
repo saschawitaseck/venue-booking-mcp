@@ -1,0 +1,29 @@
+{
+  "name": "Carver",
+  "connectionType": "MCP server",
+  "category": "Local services & reservations",
+  "authorization": "No",
+  "mcpEndpoint": "https://venue-booking-mcp.sascha-ab7.workers.dev/mcp/v1",
+  "domainVerificationPath": "/.well-known/google-connected-apps",
+  "description": "Check open dates at sample wedding venues, compare hire terms, hold a date, and send a booking request.",
+  "icon": "google/icon-512.png",
+  "websiteUrl": "https://meetcarver.com",
+  "privacyPolicyUrl": "https://venue-booking-mcp.sascha-ab7.workers.dev/privacy",
+  "termsOfServiceUrl": "https://meetcarver.com/terms",
+  "capabilities": [
+    "Search open dates at sample wedding venues",
+    "Show price ranges with deposit, balance and no-show terms",
+    "Hold a date for 15 minutes",
+    "Send a booking or viewing request that waits for owner approval"
+  ],
+  "examplePrompts": [
+    "@Carver which sample venues have a free Saturday in March for 100 guests?",
+    "@Carver hold the first open Friday at the Lyon sample venue and tell me when the hold runs out",
+    "What deposit, balance and no-show terms would the Austin sample venue ask for on Carver?",
+    "@Carver show me what a pending booking request looks like and when it can be final",
+    "Ask Carver for the next open viewing slot at the Osaka sample venue and request it"
+  ],
+  "products": ["Gemini", "Search"],
+  "languages": ["en"],
+  "notes": "OAuth is out of scope for this no-sign-in demo. A custom domain is optional and is a human DNS step. Confirm the terms URL before applying."
+}

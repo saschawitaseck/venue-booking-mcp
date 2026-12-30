@@ -64,7 +64,13 @@ export function homePage(urls: ListingUrls): string {
        <p><code>${urls.base}/mcp</code></p>
        <p class="muted">Google Connected Apps and other versioned clients can use <code>${urls.base}/mcp/v1</code>. Both paths serve the same tools.</p>
      </div>
-     <p>Walk the screenshot flow on the <a href="/demo">demo page</a>. Source: <a href="https://github.com/saschawitaseck/venue-booking-mcp">venue-booking-mcp</a>.</p>`,
+     <p>Walk the screenshot flow on the <a href="/demo">demo page</a>. Source: <a href="https://github.com/saschawitaseck/venue-booking-mcp">venue-booking-mcp</a>.</p>
+     <h2>List the venues from a terminal</h2>
+     <pre>curl -s ${urls.base}/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_venues","arguments":{}}}'</pre>
+     <p class="muted">The reply is an event stream. Inside it, <code>list_venues</code> returns the four fictional venues.</p>`,
   );
 }
 

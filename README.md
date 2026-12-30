@@ -25,11 +25,11 @@ The reply is an event stream. Inside it, `list_venues` returns the four sample v
 
 Needs Node.js 22.12 or later.
 
-The latest release is version 0.4.0. To run the current version 0.5.0, install from a clone as shown below. From the [GitHub release](https://github.com/saschawitaseck/venue-booking-mcp/releases/tag/v0.4.0) (the package ships the Worker source; the release also includes `SHA256SUMS`):
+From the [GitHub release](https://github.com/saschawitaseck/venue-booking-mcp/releases/tag/v0.5.0) (the package ships the Worker source; the release also includes `SHA256SUMS`):
 
 ```sh
 mkdir venue-demo && cd venue-demo && npm init -y
-npm install https://github.com/saschawitaseck/venue-booking-mcp/releases/download/v0.4.0/venue-booking-mcp-0.4.0.tgz
+npm install https://github.com/saschawitaseck/venue-booking-mcp/releases/download/v0.5.0/venue-booking-mcp-0.5.0.tgz
 cd node_modules/venue-booking-mcp
 npx --yes wrangler@4.171.1 dev          # serves http://127.0.0.1:8787/mcp
 ```
@@ -196,12 +196,12 @@ npm run deploy            # wrangler deploy; prints https://venue-booking-mcp.<y
 
 ## MCP Registry
 
-This server is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.saschawitaseck%2Fvenue-booking-mcp/versions/0.4.0) as `io.github.saschawitaseck/venue-booking-mcp`, version 0.4.0 (published 29 Dec 2026). [`server.json`](server.json) now describes version 0.5.0, which has not been published to the registry yet. The registry table below shows the published entry.
+This server is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.saschawitaseck%2Fvenue-booking-mcp/versions/0.5.0) as `io.github.saschawitaseck/venue-booking-mcp`, version 0.5.0 (published 30 Dec 2026). [`server.json`](server.json) is the description it was published with, against the server.json schema of 2025-12-11:
 
 | Field        | Value                                                                                  |
 | ------------ | -------------------------------------------------------------------------------------- |
 | `name`       | `io.github.saschawitaseck/venue-booking-mcp`                                           |
-| `version`    | `0.4.0`                                                                                |
+| `version`    | `0.5.0`                                                                                |
 | `remotes`    | one `streamable-http` endpoint, `https://venue-booking-mcp.sascha-ab7.workers.dev/mcp` |
 | `repository` | `https://github.com/saschawitaseck/venue-booking-mcp`                                  |
 
